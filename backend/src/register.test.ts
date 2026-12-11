@@ -74,25 +74,42 @@ describe("POST /api/auth/register", () => {
   });
 
   it("should reject registration when email is missing", async () => {
-  const response = await request(app)
-    .post("/api/auth/register")
-    .send({
+    const response = await request(app).post("/api/auth/register").send({
       password: "StrongPassword123",
     });
 
-  expect(response.status).toBe(400);
-  expect(response.body).toEqual({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "Validation failed",
-      details: [
-        {
-          field: "email",
-          message: "Email is required",
-        },
-      ],
-    },
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: [
+          {
+            field: "email",
+            message: "Email is required",
+          },
+        ],
+      },
+    });
   });
-});
 
+  it("should reject registration when password is missing", async () => {
+    const response = await request(app).post("/api/auth/register").send({
+      email: "missing-password@example.com",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: [
+          {
+            field: "password",
+            message: "Password is required",
+          },
+        ],
+      },
+    });
+  });
 });
