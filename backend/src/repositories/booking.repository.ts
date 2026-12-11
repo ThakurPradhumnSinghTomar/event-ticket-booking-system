@@ -55,3 +55,19 @@ export async function createBooking(
     return { booking };
   });
 }
+
+
+
+export async function findBookingsByUserId(userId: string) {
+  return prisma.booking.findMany({
+    where: {
+      userId,
+    },
+    include: {
+      event: true,
+    },
+    orderBy: {
+      bookedAt: "desc",
+    },
+  });
+}

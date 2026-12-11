@@ -2,6 +2,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors/app-error";
 import { bookEvent } from "../services/booking.service";
+import { getMyBookings } from "../services/booking-query.service";
 
 export async function createBookingController(
   req: Request,
@@ -32,3 +33,23 @@ export async function createBookingController(
     next(error);
   }
 }
+
+
+export async function getMyBookingsController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    if (!req.user) {
+      throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+    }
+
+    const bookings = await getMyBookings(req.user.id);
+
+    res.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}
+
