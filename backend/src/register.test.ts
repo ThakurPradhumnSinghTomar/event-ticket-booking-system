@@ -1,0 +1,58 @@
+
+import request from "supertest";
+import bcrypt from "bcrypt";
+import app from "./app";
+import prisma from "./lib/prisma";
+import {
+  resetDatabase,
+  disconnectDatabase,
+} from "./test-utils/db";
+
+describe("POST /api/auth/register", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await disconnectDatabase();
+  });
+
+  it("should register a user, store a hashed password, and never return it", async () => {
+    const userData = {
+      email: "register@example.com",
+      password: "StrongPassword123",
+    };
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send(userData);
+
+    expect(response.status).toBe(201);
+
+    expect(response.body.user).toEqual(
+      expect.objectContaining({
+        email: userData.email,
+        role: "USER",
+      }),
+    );
+
+    expect(response.body.user).not.toHaveProperty("password");
+    expect(response.body.user).not.toHaveProperty("passwordHash");
+
+    const savedUser = await prisma.user.findUnique({
+      where: {
+        email: userData.email,
+      },
+    });
+
+    expect(savedUser).not.toBeNull();
+    expect(savedUser!.passwordHash).not.toBe(userData.password);
+
+    const passwordMatches = await bcrypt.compare(
+      userData.password,
+      savedUser!.passwordHash,
+    );
+
+    expect(passwordMatches).toBe(true);
+  });
+});
