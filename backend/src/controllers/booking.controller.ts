@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors/app-error";
 import { bookEvent } from "../services/booking.service";
 import { getMyBookings } from "../services/booking-query.service";
+import { cancelUserBooking } from "../services/booking-cancel.service";
 
 export async function createBookingController(
   req: Request,
@@ -48,6 +49,26 @@ export async function getMyBookingsController(
     const bookings = await getMyBookings(req.user.id);
 
     res.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function cancelBookingController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const bookingId = req.params.id;
+
+    if (typeof bookingId !== "string" || !req.user) {
+      throw new AppError(400, "INVALID_REQUEST", "Invalid booking request");
+    }
+
+    const booking = await cancelUserBooking(bookingId, req.user.id);
+
+    res.status(200).json({ booking });
   } catch (error) {
     next(error);
   }
