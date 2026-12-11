@@ -1,12 +1,8 @@
-
 import request from "supertest";
 import bcrypt from "bcrypt";
 import app from "./app";
 import prisma from "./lib/prisma";
-import {
-  resetDatabase,
-  disconnectDatabase,
-} from "./test-utils/db";
+import { resetDatabase, disconnectDatabase } from "./test-utils/db";
 
 describe("POST /api/auth/register", () => {
   beforeEach(async () => {
@@ -33,7 +29,7 @@ describe("POST /api/auth/register", () => {
       expect.objectContaining({
         email: userData.email,
         role: "USER",
-      }),
+      })
     );
 
     expect(response.body.user).not.toHaveProperty("password");
@@ -50,9 +46,30 @@ describe("POST /api/auth/register", () => {
 
     const passwordMatches = await bcrypt.compare(
       userData.password,
-      savedUser!.passwordHash,
+      savedUser!.passwordHash
     );
 
     expect(passwordMatches).toBe(true);
+  });
+
+  it("should reject an invalid email address", async () => {
+    const response = await request(app).post("/api/auth/register").send({
+      email: "invalid-email",
+      password: "StrongPassword123",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: [
+          {
+            field: "email",
+            message: "Invalid email address",
+          },
+        ],
+      },
+    });
   });
 });
