@@ -15,10 +15,37 @@ enum Role {
   ADMIN
 }
 
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
   passwordHash String
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
+}
+
+model Event {
+  id             String        @id @default(uuid())
+  code           String        @unique
+  name           String
+  venue          String
+  category       EventCategory
+  startsAt       DateTime
+  price          Decimal       @db.Decimal(10, 2)
+  seatsAvailable Int
+  status         EventStatus   @default(ACTIVE)
+  cancelledAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
