@@ -114,27 +114,50 @@ describe("POST /api/auth/register", () => {
   });
 
   it("should reject passwords shorter than 8 characters", async () => {
-  const response = await request(app)
-    .post("/api/auth/register")
-    .send({
+    const response = await request(app).post("/api/auth/register").send({
       email: "short-password@example.com",
       password: "Abc123",
     });
 
-  expect(response.status).toBe(400);
-  expect(response.body).toEqual({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "Validation failed",
-      details: [
-        {
-          field: "password",
-          message: "Password must be at least 8 characters",
-        },
-      ],
-    },
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: [
+          {
+            field: "password",
+            message: "Password must be at least 8 characters",
+          },
+        ],
+      },
+    });
   });
-});
 
+  it("should reject registration when email is already registered", async () => {
+    const userData = {
+      email: "duplicate-register@example.com",
+      password: "StrongPassword123",
+    };
 
+    await request(app).post("/api/auth/register").send(userData);
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send(userData);
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: {
+        code: "CONFLICT",
+        message: "Email is already registered",
+        details: [
+          {
+            field: "email",
+            message: "Email is already registered",
+          },
+        ],
+      },
+    });
+  });
 });
