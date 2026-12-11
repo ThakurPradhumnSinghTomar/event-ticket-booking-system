@@ -1,0 +1,48 @@
+
+import request from "supertest";
+import bcrypt from "bcrypt";
+import app from "./app";
+import { createUser } from "./repositories/user.repository";
+import { resetDatabase, disconnectDatabase } from "./test-utils/db";
+
+describe("POST /api/auth/login", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await disconnectDatabase();
+  });
+
+  it("should return a token and user for valid credentials", async () => {
+    const password = "StrongPassword123";
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await createUser({
+      email: "login@example.com",
+      passwordHash,
+    });
+
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "login@example.com",
+        password,
+      });
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.token).toEqual(expect.any(String));
+    expect(response.body.token.length).toBeGreaterThan(0);
+
+    expect(response.body.user).toEqual(
+      expect.objectContaining({
+        email: "login@example.com",
+        role: "USER",
+      }),
+    );
+
+    expect(response.body.user).not.toHaveProperty("password");
+    expect(response.body.user).not.toHaveProperty("passwordHash");
+  });
+});
