@@ -45,4 +45,49 @@ describe("POST /api/auth/login", () => {
     expect(response.body.user).not.toHaveProperty("password");
     expect(response.body.user).not.toHaveProperty("passwordHash");
   });
+
+
+  it("should reject an incorrect password", async () => {
+    const passwordHash = await bcrypt.hash("StrongPassword123", 12);
+
+    await createUser({
+      email: "login@example.com",
+      passwordHash,
+    });
+
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "login@example.com",
+        password: "WrongPassword123",
+      });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Invalid email or password",
+        details: [],
+      },
+    });
+  });
+
+  it("should reject an unknown email", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "unknown@example.com",
+        password: "StrongPassword123",
+      });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Invalid email or password",
+        details: [],
+      },
+    });
+  });
+
 });
