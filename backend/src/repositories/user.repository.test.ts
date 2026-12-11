@@ -1,7 +1,5 @@
-
 // backend/src/repositories/user.repository.test.ts
 
-import prisma from "../lib/prisma";
 import { resetDatabase, disconnectDatabase } from "../test-utils/db";
 import { createUser } from "./user.repository";
 
