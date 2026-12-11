@@ -112,4 +112,29 @@ describe("POST /api/auth/register", () => {
       },
     });
   });
+
+  it("should reject passwords shorter than 8 characters", async () => {
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      email: "short-password@example.com",
+      password: "Abc123",
+    });
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Validation failed",
+      details: [
+        {
+          field: "password",
+          message: "Password must be at least 8 characters",
+        },
+      ],
+    },
+  });
+});
+
+
 });
