@@ -1,6 +1,3 @@
-
-import { Prisma } from "./generated/prisma/client";
-import prisma from "./lib/prisma";
 import { resetDatabase, disconnectDatabase } from "./test-utils/db";
 import { createEvent } from "./repositories/event.repository";
 

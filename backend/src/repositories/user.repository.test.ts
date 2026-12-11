@@ -6,11 +6,11 @@ import { createUser } from "./user.repository";
 describe("User repository", () => {
   beforeEach(async () => {
     await resetDatabase();
-  });
+  }, 15000);
 
   afterAll(async () => {
     await disconnectDatabase();
-  });
+  }, 15000);
 
   it("should reject creating a user with an email that already exists", async () => {
     const userData = {
