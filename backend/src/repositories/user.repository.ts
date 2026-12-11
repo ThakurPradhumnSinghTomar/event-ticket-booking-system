@@ -10,3 +10,9 @@ export async function createUser(userData: CreateUserInput) {
     data: userData,
   });
 }
+
+export async function findUserByEmail(email: string) {
+  return prisma.user.findUnique({
+    where: { email },
+  });
+}
