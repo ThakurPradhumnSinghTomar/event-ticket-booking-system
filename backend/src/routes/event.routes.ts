@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   createEvent,
   listUpcomingEvents,
+  searchEventsController
 } from "../controllers/event.controller";
 import { authenticate } from "../middleware/authenticate";
 import { requireAdmin } from "../middleware/require-admin";
@@ -20,5 +21,6 @@ router.post(
 );
 
 router.get("/", authenticate, listUpcomingEvents);
+router.get("/search", authenticate, searchEventsController);
 
 export default router;

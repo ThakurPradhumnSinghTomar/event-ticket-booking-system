@@ -20,3 +20,13 @@ export async function findUpcomingEvents() {
     },
   });
 }
+
+
+export async function searchEvents(where: Prisma.EventWhereInput) {
+  return prisma.event.findMany({
+    where,
+    orderBy: {
+      startsAt: "asc",
+    },
+  });
+}
