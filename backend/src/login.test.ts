@@ -90,4 +90,41 @@ describe("POST /api/auth/login", () => {
     });
   });
 
+
+
+  it("should reject a missing email", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        password: "StrongPassword123",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("should reject a missing password", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "login@example.com",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("should reject an invalid email format", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "not-an-email",
+        password: "StrongPassword123",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+
 });
