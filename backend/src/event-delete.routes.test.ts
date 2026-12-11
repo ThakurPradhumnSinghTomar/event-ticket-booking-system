@@ -1,12 +1,8 @@
-
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import app from "./app";
 import { env } from "./config/env";
-import {
-  resetDatabase,
-  disconnectDatabase,
-} from "./test-utils/db";
+import { resetDatabase, disconnectDatabase } from "./test-utils/db";
 import { createEvent } from "./repositories/event.repository";
 import prisma from "./lib/prisma";
 
@@ -14,13 +10,13 @@ describe("DELETE /api/events/:id", () => {
   const userToken = jwt.sign(
     { sub: "user-123", role: "USER" },
     env.JWT_SECRET,
-    { expiresIn: "1h" },
+    { expiresIn: "1h" }
   );
 
   const adminToken = jwt.sign(
     { sub: "admin-123", role: "ADMIN" },
     env.JWT_SECRET,
-    { expiresIn: "1h" },
+    { expiresIn: "1h" }
   );
 
   beforeEach(async () => {
@@ -46,8 +42,7 @@ describe("DELETE /api/events/:id", () => {
   it("should reject unauthenticated deletion requests", async () => {
     const event = await createTestEvent();
 
-    const response = await request(app)
-      .delete(`/api/events/${event.id}`);
+    const response = await request(app).delete(`/api/events/${event.id}`);
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
@@ -106,12 +101,14 @@ describe("DELETE /api/events/:id", () => {
       .delete(`/api/events/${event.id}`)
       .set("Authorization", `Bearer ${adminToken}`);
 
-    const response = await request(app).get("/api/events");
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(200);
 
     const eventIds = response.body.events.map(
-      (item: { id: string }) => item.id,
+      (item: { id: string }) => item.id
     );
 
     expect(eventIds).not.toContain(event.id);

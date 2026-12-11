@@ -1,4 +1,3 @@
-
 import type { Prisma } from "../generated/prisma/client";
 import prisma from "../lib/prisma";
 
@@ -11,6 +10,7 @@ export async function createEvent(eventData: Prisma.EventCreateInput) {
 export async function findUpcomingEvents() {
   return prisma.event.findMany({
     where: {
+      status: "ACTIVE",
       startsAt: {
         gt: new Date(),
       },
@@ -21,10 +21,12 @@ export async function findUpcomingEvents() {
   });
 }
 
-
 export async function searchEvents(where: Prisma.EventWhereInput) {
   return prisma.event.findMany({
-    where,
+    where: {
+      ...where,
+      status: "ACTIVE",
+    },
     orderBy: {
       startsAt: "asc",
     },
@@ -33,10 +35,20 @@ export async function searchEvents(where: Prisma.EventWhereInput) {
 
 export async function updateEvent(
   id: string,
-  eventData: Prisma.EventUpdateInput,
+  eventData: Prisma.EventUpdateInput
 ) {
   return prisma.event.update({
     where: { id },
     data: eventData,
+  });
+}
+
+export async function cancelEvent(id: string) {
+  return prisma.event.update({
+    where: { id },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+    },
   });
 }

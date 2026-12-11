@@ -3,8 +3,12 @@ import { Prisma } from "../generated/prisma/client";
 import { AppError } from "../errors/app-error";
 import { createEvent as createEventRecord } from "../repositories/event.repository";
 import type { CreateEventInput } from "../schemas/event.schema";
-import { findUpcomingEvents } from "../repositories/event.repository";
-import { searchEvents,updateEvent } from "../repositories/event.repository";
+import {
+  findUpcomingEvents,
+  searchEvents,
+  updateEvent,
+  cancelEvent,
+} from "../repositories/event.repository";
 import type { EventSearchInput } from "../schemas/event-search.schema";
 
 export async function createEvent(eventData: CreateEventInput) {
@@ -110,6 +114,26 @@ export async function updateEventDetails(
           "Event not found",
         );
       }
+    }
+
+    throw error;
+  }
+}
+
+
+export async function deleteEvent(id: string) {
+  try {
+    return await cancelEvent(id);
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new AppError(
+        404,
+        "EVENT_NOT_FOUND",
+        "Event not found",
+      );
     }
 
     throw error;

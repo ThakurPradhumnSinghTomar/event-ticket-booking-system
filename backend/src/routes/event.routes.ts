@@ -4,7 +4,8 @@ import {
   createEvent,
   listUpcomingEvents,
   searchEventsController,
-  updateEventController
+  updateEventController,
+  deleteEventController
 } from "../controllers/event.controller";
 import { authenticate } from "../middleware/authenticate";
 import { requireAdmin } from "../middleware/require-admin";
@@ -29,6 +30,13 @@ router.put(
   requireAdmin,
   validate(createEventSchema),
   updateEventController,
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  requireAdmin,
+  deleteEventController,
 );
 
 export default router;
