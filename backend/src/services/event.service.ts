@@ -3,6 +3,7 @@ import { Prisma } from "../generated/prisma/client";
 import { AppError } from "../errors/app-error";
 import { createEvent as createEventRecord } from "../repositories/event.repository";
 import type { CreateEventInput } from "../schemas/event.schema";
+import { findUpcomingEvents } from "../repositories/event.repository";
 
 export async function createEvent(eventData: CreateEventInput) {
   try {
@@ -21,4 +22,8 @@ export async function createEvent(eventData: CreateEventInput) {
 
     throw error;
   }
+}
+
+export async function getUpcomingEvents() {
+  return findUpcomingEvents();
 }

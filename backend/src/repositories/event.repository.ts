@@ -7,3 +7,16 @@ export async function createEvent(eventData: Prisma.EventCreateInput) {
     data: eventData,
   });
 }
+
+export async function findUpcomingEvents() {
+  return prisma.event.findMany({
+    where: {
+      startsAt: {
+        gt: new Date(),
+      },
+    },
+    orderBy: {
+      startsAt: "asc",
+    },
+  });
+}
