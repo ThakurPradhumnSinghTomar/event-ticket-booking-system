@@ -1,22 +1,23 @@
 import express from "express";
+import { AppError } from "./errors/app-error";
+import { errorHandler } from "./middleware/error-handler";
 
 const app = express();
 
-app.get("/api/health", (req, res) => {
+app.use(express.json());
+
+app.get("/api/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
   });
 });
 
-// Handle requests that don't match any registered route.
-app.use((req, res) => {
-  res.status(404).json({
-    error: {
-      code: "NOT_FOUND",
-      message: "Route not found",
-      details: [],
-    },
-  });
+// Handle unknown routes.
+app.use((_req, _res, next) => {
+  next(new AppError(404, "NOT_FOUND", "Route not found"));
 });
+
+// Global error handler must be registered last.
+app.use(errorHandler);
 
 export default app;
