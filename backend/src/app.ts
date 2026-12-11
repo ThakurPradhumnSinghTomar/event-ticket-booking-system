@@ -8,4 +8,15 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Handle requests that don't match any registered route.
+app.use((req, res) => {
+  res.status(404).json({
+    error: {
+      code: "NOT_FOUND",
+      message: "Route not found",
+      details: [],
+    },
+  });
+});
+
 export default app;
