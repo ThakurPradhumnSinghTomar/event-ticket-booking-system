@@ -11,6 +11,8 @@ import { authenticate } from "../middleware/authenticate";
 import { requireAdmin } from "../middleware/require-admin";
 import { validate } from "../middleware/validate";
 import { createEventSchema} from "../schemas/event.schema";
+import { createBookingController } from "../controllers/booking.controller";
+import { createBookingSchema } from "../schemas/booking.schema";
 
 const router = Router();
 
@@ -37,6 +39,13 @@ router.delete(
   authenticate,
   requireAdmin,
   deleteEventController,
+);
+
+router.post(
+  "/:id/book",
+  authenticate,
+  validate(createBookingSchema),
+  createBookingController,
 );
 
 export default router;
