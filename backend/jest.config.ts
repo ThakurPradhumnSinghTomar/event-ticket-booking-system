@@ -1,3 +1,4 @@
+
 import type { Config } from "jest";
 
 const config: Config = {
@@ -9,6 +10,9 @@ const config: Config = {
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov"],
   setupFiles: ["<rootDir>/src/test-utils/load-test-env.ts"],
+  moduleNameMapper: {
+    "^(\\.{1,2}/.*)\\.js$": "$1",
+  },
 };
 
 export default config;
