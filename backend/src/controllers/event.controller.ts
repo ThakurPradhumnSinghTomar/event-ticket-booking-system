@@ -1,9 +1,11 @@
-
 import type { RequestHandler } from "express";
 import { createEvent as createEventService } from "../services/event.service";
 import { getUpcomingEvents } from "../services/event.service";
 import { eventSearchSchema } from "../schemas/event-search.schema";
-import { searchUpcomingEvents } from "../services/event.service";
+import {
+  searchUpcomingEvents,
+  updateEventDetails,
+} from "../services/event.service";
 import { AppError } from "../errors/app-error";
 
 export const createEvent: RequestHandler = async (req, res, next) => {
@@ -18,12 +20,7 @@ export const createEvent: RequestHandler = async (req, res, next) => {
   }
 };
 
-
-export const listUpcomingEvents: RequestHandler = async (
-  _req,
-  res,
-  next,
-) => {
+export const listUpcomingEvents: RequestHandler = async (_req, res, next) => {
   try {
     const events = await getUpcomingEvents();
     res.status(200).json({ events });
@@ -32,11 +29,10 @@ export const listUpcomingEvents: RequestHandler = async (
   }
 };
 
-
 export const searchEventsController: RequestHandler = async (
   req,
   res,
-  next,
+  next
 ) => {
   try {
     const result = eventSearchSchema.safeParse(req.query);
@@ -50,14 +46,34 @@ export const searchEventsController: RequestHandler = async (
           result.error.issues.map((issue) => ({
             field: issue.path.join("."),
             message: issue.message,
-          })),
-        ),
+          }))
+        )
       );
     }
 
     const events = await searchUpcomingEvents(result.data);
 
     res.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateEventController: RequestHandler = async (req, res, next) => {
+  try {
+    const eventId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+
+    if (!eventId) {
+      return next(
+        new AppError(400, "INVALID_EVENT_ID", "Event ID is required")
+      );
+    }
+
+    const event = await updateEventDetails(eventId, req.body);
+
+    res.status(200).json({ event });
   } catch (error) {
     next(error);
   }

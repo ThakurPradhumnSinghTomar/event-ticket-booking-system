@@ -30,3 +30,13 @@ export async function searchEvents(where: Prisma.EventWhereInput) {
     },
   });
 }
+
+export async function updateEvent(
+  id: string,
+  eventData: Prisma.EventUpdateInput,
+) {
+  return prisma.event.update({
+    where: { id },
+    data: eventData,
+  });
+}

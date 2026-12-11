@@ -4,7 +4,7 @@ import { AppError } from "../errors/app-error";
 import { createEvent as createEventRecord } from "../repositories/event.repository";
 import type { CreateEventInput } from "../schemas/event.schema";
 import { findUpcomingEvents } from "../repositories/event.repository";
-import { searchEvents } from "../repositories/event.repository";
+import { searchEvents,updateEvent } from "../repositories/event.repository";
 import type { EventSearchInput } from "../schemas/event-search.schema";
 
 export async function createEvent(eventData: CreateEventInput) {
@@ -83,4 +83,35 @@ export async function searchUpcomingEvents(filters: EventSearchInput) {
   }
 
   return searchEvents(where);
+}
+
+export async function updateEventDetails(
+  id: string,
+  eventData: Prisma.EventUpdateInput,
+) {
+  try {
+    return await updateEvent(id, eventData);
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError
+    ) {
+      if (error.code === "P2002") {
+        throw new AppError(
+          409,
+          "DUPLICATE_EVENT_CODE",
+          "An event with this code already exists",
+        );
+      }
+
+      if (error.code === "P2025") {
+        throw new AppError(
+          404,
+          "EVENT_NOT_FOUND",
+          "Event not found",
+        );
+      }
+    }
+
+    throw error;
+  }
 }
