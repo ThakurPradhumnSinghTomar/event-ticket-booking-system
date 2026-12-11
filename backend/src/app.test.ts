@@ -11,3 +11,18 @@ describe("GET /api/health", () => {
     });
   });
 });
+
+describe("Unknown routes", () => {
+  it("should return 404 with the standard error shape", async () => {
+    const response = await request(app).get("/api/does-not-exist");
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: {
+        code: "NOT_FOUND",
+        message: "Route not found",
+        details: [],
+      },
+    });
+  });
+});
