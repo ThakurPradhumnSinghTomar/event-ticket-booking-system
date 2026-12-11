@@ -160,4 +160,31 @@ describe("POST /api/auth/register", () => {
       },
     });
   });
+
+  it("should always assign USER role even when ADMIN role is requested", async () => {
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      email: "role-escalation@example.com",
+      password: "StrongPassword123",
+      role: "ADMIN",
+    });
+
+  expect(response.status).toBe(201);
+  expect(response.body.user).toEqual(
+    expect.objectContaining({
+      email: "role-escalation@example.com",
+      role: "USER",
+    }),
+  );
+
+  const savedUser = await prisma.user.findUnique({
+    where: {
+      email: "role-escalation@example.com",
+    },
+  });
+
+  expect(savedUser?.role).toBe("USER");
+});
+
 });
