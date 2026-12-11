@@ -28,25 +28,23 @@ describe("Unknown routes", () => {
 });
 
 describe("Validation errors", () => {
-  it("should return 400 with the standard error shape and details for invalid registration data", async () => {
+  it("should return 400 with the standard error shape for malformed JSON", async () => {
     const response = await request(app)
-      .post("/api/auth/register")
-      .send({
-        email: "not-an-email",
-        password: "123",
-      });
+      .post("/api/health")
+      .set("Content-Type", "application/json")
+      .send('{"invalid-json":');
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
       error: {
         code: "VALIDATION_ERROR",
         message: "Validation failed",
-        details: expect.arrayContaining([
-          expect.objectContaining({
-            field: expect.any(String),
-            message: expect.any(String),
-          }),
-        ]),
+        details: [
+          {
+            field: "body",
+            message: "Invalid JSON",
+          },
+        ],
       },
     });
   });
