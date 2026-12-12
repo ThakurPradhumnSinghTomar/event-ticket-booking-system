@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import BookTicketDialog from "./book-ticket-dialog";
 import { bookEvent } from "../../services/booking.service";
+import { axiosErrorWithResponse, axiosNetworkError } from "../../test/axios-error";
 import { makeBooking } from "../../test/booking-factory";
 import { makeEvent } from "../../test/event-factory";
 import type { EventSummary } from "../../services/event.service";
@@ -187,6 +188,68 @@ describe("BookTicketDialog", () => {
 
       await act(async () => resolve(makeBooking()));
       expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
+    });
+  });
+
+  describe("when booking fails", () => {
+    function failWith(code: string, message: string) {
+      vi.mocked(bookEvent).mockRejectedValue(
+        axiosErrorWithResponse(400, { error: { code, message } }),
+      );
+    }
+
+    async function submitFailing() {
+      const view = renderDialog();
+      await view.user.click(
+        screen.getByRole("button", { name: "Confirm booking" }),
+      );
+      await screen.findByRole("alert");
+      return view;
+    }
+
+    it("shows the backend message and lets the user try again", async () => {
+      failWith("INSUFFICIENT_SEATS", "Not enough seats are available");
+
+      await submitFailing();
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Not enough seats are available",
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Confirm booking" }),
+      ).toBeEnabled();
+    });
+
+    it.each([
+      "INSUFFICIENT_SEATS",
+      "BOOKING_UNAVAILABLE",
+      "EVENT_NOT_BOOKABLE",
+      "EVENT_NOT_FOUND",
+    ])("refreshes the seat counts after %s", async (code) => {
+      failWith(code, "Nope");
+
+      const { onRefresh } = await submitFailing();
+
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("does not refresh after a failure that says nothing about seats", async () => {
+      failWith("VALIDATION_ERROR", "Tickets must be a whole number");
+
+      const { onRefresh } = await submitFailing();
+
+      expect(onRefresh).not.toHaveBeenCalled();
+    });
+
+    it("explains a network failure", async () => {
+      vi.mocked(bookEvent).mockRejectedValue(axiosNetworkError());
+
+      await submitFailing();
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /unable to reach the server/i,
+      );
     });
   });
 });
