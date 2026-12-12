@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import AppRouter from "./app-router";
@@ -102,6 +103,18 @@ describe("Protected routes", () => {
     renderAt("/my-bookings");
 
     expect(await heading(/welcome back/i)).toBeInTheDocument();
+  });
+
+  it("leaves a protected page on logout", async () => {
+    signInAs("USER");
+    renderAt("/my-bookings");
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /log out/i }),
+    );
+
+    expect(await heading(/welcome back/i)).toBeInTheDocument();
+    expect(localStorage.getItem("token")).toBeNull();
   });
 
   it.each([

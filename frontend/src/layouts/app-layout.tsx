@@ -1,9 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { Moon, Sun, Ticket } from "lucide-react";
 import { useTheme } from "../context/use-theme";
+import { useAuth } from "../context/use-auth";
 
 export default function AppLayout() {
   const { theme, toggleTheme } = useTheme();
+  const { isAuthenticated, isLoading, logout } = useAuth();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -11,6 +13,9 @@ export default function AppLayout() {
         ? "bg-surface-hover text-foreground"
         : "text-foreground-secondary hover:bg-surface-hover hover:text-foreground"
     }`;
+
+  const authClass =
+    "rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -40,6 +45,17 @@ export default function AppLayout() {
           </nav>
 
           <div className="flex items-center gap-3">
+            {!isLoading &&
+              (isAuthenticated ? (
+                <button type="button" onClick={logout} className={authClass}>
+                  Log out
+                </button>
+              ) : (
+                <NavLink to="/login" className={authClass}>
+                  Sign in
+                </NavLink>
+              ))}
+
             <button
               type="button"
               onClick={toggleTheme}
