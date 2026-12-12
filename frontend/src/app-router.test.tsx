@@ -1,10 +1,17 @@
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "./context/theme-context";
 import AppRouter from "./app-router";
 import { AuthProvider } from "./context/auth-context";
+import { getCurrentUser } from "./services/auth.service";
+
+vi.mock("./services/auth.service", () => ({
+  getCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  registerUser: vi.fn(),
+}));
 
 function renderAtRoute(route: string) {
   return render(
@@ -19,6 +26,15 @@ function renderAtRoute(route: string) {
 }
 
 describe("AppRouter", () => {
+  // /my-bookings and /admin are protected, so render these cases as an admin.
+  beforeEach(() => {
+    localStorage.setItem("token", "jwt-token");
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: "admin-1",
+      role: "ADMIN",
+    });
+  });
+
   it("renders the Explore page at /", () => {
     renderAtRoute("/");
     expect(
@@ -26,17 +42,17 @@ describe("AppRouter", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders My Bookings at /my-bookings", () => {
+  it("renders My Bookings at /my-bookings", async () => {
     renderAtRoute("/my-bookings");
     expect(
-      screen.getByRole("heading", { name: /my bookings/i }),
+      await screen.findByRole("heading", { name: /my bookings/i }),
     ).toBeInTheDocument();
   });
 
-  it("renders the Admin page at /admin", () => {
+  it("renders the Admin page at /admin", async () => {
     renderAtRoute("/admin");
     expect(
-      screen.getByRole("heading", { name: /event management/i }),
+      await screen.findByRole("heading", { name: /event management/i }),
     ).toBeInTheDocument();
   });
 
