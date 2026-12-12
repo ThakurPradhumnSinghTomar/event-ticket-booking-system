@@ -1,19 +1,153 @@
+
 @import "tailwindcss";
 
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ========================================
+   DESIGN TOKENS — DARK THEME (DEFAULT)
+======================================== */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #09090b;
+  --surface: #111114;
+  --surface-elevated: #18181c;
+  --surface-hover: #202025;
+
+  --foreground: #f5f5f7;
+  --foreground-secondary: #a1a1aa;
+  --foreground-muted: #71717a;
+
+  --border: #27272a;
+  --border-subtle: #1f1f23;
+
+  --accent: #c5a46d;
+  --accent-hover: #d6b77f;
+  --accent-foreground: #09090b;
+
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
+
+/* ========================================
+   LIGHT THEME
+======================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f7f7f8;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f0f0f2;
+
+  --foreground: #18181b;
+  --foreground-secondary: #52525b;
+  --foreground-muted: #71717a;
+
+  --border: #e4e4e7;
+  --border-subtle: #ededf0;
+
+  --accent: #987440;
+  --accent-hover: #806035;
+  --accent-foreground: #ffffff;
+
+  --success: #15803d;
+  --danger: #dc2626;
+  --warning: #b45309;
+}
+
+/* ========================================
+   TAILWIND THEME MAPPING
+======================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-foreground-muted: var(--foreground-muted);
+
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+/* ========================================
+   GLOBAL BASE STYLES
+======================================== */
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+
+  background: var(--background);
+  color: var(--foreground);
+
+  font-family: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
