@@ -5,7 +5,13 @@ import userEvent from "@testing-library/user-event";
 
 import Modal from "./modal";
 
-function Harness({ canClose = true }: { canClose?: boolean }) {
+function Harness({
+  canClose = true,
+  autoFocusChild = false,
+}: {
+  canClose?: boolean;
+  autoFocusChild?: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -17,6 +23,7 @@ function Harness({ canClose = true }: { canClose?: boolean }) {
           canClose={canClose}
           onClose={() => setIsOpen(false)}
         >
+          {autoFocusChild && <input aria-label="Field" autoFocus />}
           <button>First</button>
           <button>Last</button>
         </Modal>
@@ -25,9 +32,9 @@ function Harness({ canClose = true }: { canClose?: boolean }) {
   );
 }
 
-async function openModal(canClose = true) {
+async function openModal(canClose = true, autoFocusChild = false) {
   const user = userEvent.setup();
-  render(<Harness canClose={canClose} />);
+  render(<Harness canClose={canClose} autoFocusChild={autoFocusChild} />);
   await user.click(screen.getByRole("button", { name: "Open" }));
   return user;
 }
@@ -74,5 +81,14 @@ describe("Modal", () => {
 
     await user.tab({ shift: true });
     expect(screen.getByRole("button", { name: "Last" })).toHaveFocus();
+  });
+
+  it("returns focus to what opened it even when a child takes focus on mount", async () => {
+    const user = await openModal(true, true);
+    expect(screen.getByLabelText("Field")).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
   });
 });
