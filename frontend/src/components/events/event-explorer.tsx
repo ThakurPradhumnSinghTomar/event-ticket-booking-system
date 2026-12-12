@@ -21,6 +21,7 @@ export default function EventExplorer() {
             : "No upcoming events yet."
         }
         onRetry={retry}
+        onBook={() => undefined}
       />
     </>
   );

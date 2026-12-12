@@ -7,6 +7,7 @@ interface EventListProps {
   error: string;
   emptyMessage: string;
   onRetry: () => void;
+  onBook: (event: EventSummary) => void;
 }
 
 const messageClass = "py-16 text-center text-foreground-secondary";
@@ -17,6 +18,7 @@ export default function EventList({
   error,
   emptyMessage,
   onRetry,
+  onBook,
 }: EventListProps) {
   if (isLoading) {
     return (
@@ -55,7 +57,7 @@ export default function EventList({
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event) => (
         <li key={event.id}>
-          <EventCard event={event} />
+          <EventCard event={event} onBook={onBook} />
         </li>
       ))}
     </ul>

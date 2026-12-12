@@ -10,6 +10,8 @@ import type { EventSummary } from "../../services/event.service";
 
 interface EventCardProps {
   event: EventSummary;
+  /** Called when the user chooses to book tickets for this event. */
+  onBook: (event: EventSummary) => void;
 }
 
 function seatsLabel(seats: number) {
@@ -20,7 +22,7 @@ function seatsLabel(seats: number) {
   return `${seats} ${seats === 1 ? "seat" : "seats"} available`;
 }
 
-export default function EventCard({ event }: EventCardProps) {
+export default function EventCard({ event, onBook }: EventCardProps) {
   const titleId = useId();
 
   return (
@@ -64,6 +66,14 @@ export default function EventCard({ event }: EventCardProps) {
           {seatsLabel(event.seatsAvailable)}
         </p>
       </div>
+
+      <button
+        type="button"
+        onClick={() => onBook(event)}
+        className="mt-5 w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+      >
+        Book
+      </button>
     </article>
   );
 }
