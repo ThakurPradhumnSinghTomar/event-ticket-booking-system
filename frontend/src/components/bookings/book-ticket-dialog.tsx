@@ -114,7 +114,7 @@ export default function BookTicketDialog({
             type="button"
             aria-label="Decrease tickets"
             className={stepButtonClass}
-            disabled={isRunning || (isValid && count <= 1)}
+            disabled={isRunning || block !== null || (isValid && count <= 1)}
             onClick={() => step(-1)}
           >
             <Minus size={16} aria-hidden="true" />
@@ -136,7 +136,7 @@ export default function BookTicketDialog({
             type="button"
             aria-label="Increase tickets"
             className={stepButtonClass}
-            disabled={isRunning || (isValid && count >= maxTickets)}
+            disabled={isRunning || block !== null || (isValid && count >= maxTickets)}
             onClick={() => step(1)}
           >
             <Plus size={16} aria-hidden="true" />
