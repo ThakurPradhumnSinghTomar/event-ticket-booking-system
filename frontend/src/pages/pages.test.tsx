@@ -35,7 +35,12 @@ describe("Application pages", () => {
   });
 
   it("renders the Register page", () => {
-    render(<RegisterPage />);
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
     expect(
       screen.getByRole("heading", { name: /create your account/i }),
     ).toBeInTheDocument();
@@ -81,5 +86,42 @@ describe("Application pages", () => {
     expect(
       screen.getByRole("link", { name: /create an account/i }),
     ).toHaveAttribute("href", "/register");
+  });
+
+  it("shows name, email and password fields on the Register page", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+  });
+
+  it("shows a create-account button on the Register page", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /create account/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("provides a link to the Login page", () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute(
+      "href",
+      "/login",
+    );
   });
 });
