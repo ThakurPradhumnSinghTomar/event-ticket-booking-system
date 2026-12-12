@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import EventList from "./event-list";
@@ -11,6 +11,7 @@ const props = {
   error: "",
   emptyMessage: "No upcoming events yet.",
   onRetry: vi.fn(),
+  onBook: vi.fn(),
 };
 
 describe("EventList", () => {
@@ -48,5 +49,19 @@ describe("EventList", () => {
     expect(
       screen.getAllByRole("heading").map((heading) => heading.textContent),
     ).toEqual(["First", "Second"]);
+  });
+
+  it("passes the chosen event to onBook", async () => {
+    const onBook = vi.fn();
+    const events = [
+      makeEvent({ id: "1", name: "First" }),
+      makeEvent({ id: "2", name: "Second" }),
+    ];
+    render(<EventList {...props} events={events} onBook={onBook} />);
+
+    const second = screen.getByRole("article", { name: "Second" });
+    await userEvent.click(within(second).getByRole("button", { name: "Book" }));
+
+    expect(onBook).toHaveBeenCalledExactlyOnceWith(events[1]);
   });
 });
