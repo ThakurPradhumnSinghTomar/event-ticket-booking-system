@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { Moon, Sun, Ticket } from "lucide-react";
-import { useTheme } from "../context/theme-context";
+import { useTheme } from "../context/use-theme";
 
 export default function AppLayout() {
   const { theme, toggleTheme } = useTheme();

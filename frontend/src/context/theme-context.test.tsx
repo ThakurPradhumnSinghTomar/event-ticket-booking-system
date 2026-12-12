@@ -2,7 +2,8 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ThemeProvider, useTheme } from "./theme-context";
+import { ThemeProvider } from "./theme-context";
+import { useTheme } from "./use-theme";
 
 function ThemeConsumer() {
   const { theme, toggleTheme } = useTheme();
