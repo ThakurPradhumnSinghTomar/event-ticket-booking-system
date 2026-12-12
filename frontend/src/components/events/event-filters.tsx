@@ -72,7 +72,7 @@ export default function EventFilters({
             }
             className={controlClass}
           >
-            <option value="">All categories</option>
+            <option value="">All</option>
             {EVENT_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {formatCategory(category)}
