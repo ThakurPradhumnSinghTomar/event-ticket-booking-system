@@ -94,4 +94,25 @@ describe("useApiAction", () => {
     });
     expect(result.current.error).toBe("");
   });
+
+  it("ignores a second call while one is already running", async () => {
+    const pending = deferred<string>();
+    const action = vi.fn(() => pending.promise);
+    const { result } = renderHook(() => useApiAction(action, "Failed."));
+
+    let first!: Promise<unknown>;
+    let second: unknown;
+    await act(async () => {
+      first = result.current.run();
+      second = await result.current.run();
+    });
+
+    expect(action).toHaveBeenCalledOnce();
+    expect(second).toEqual({ ok: false, code: undefined, message: "" });
+
+    await act(async () => {
+      pending.resolve("done");
+      await first;
+    });
+  });
 });
