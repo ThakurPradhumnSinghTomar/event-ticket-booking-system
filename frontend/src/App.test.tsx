@@ -1,15 +1,19 @@
-import { render, screen } from "@testing-library/react";
+
 import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
 import App from "./App";
+import { ThemeProvider } from "./context/theme-context";
 
 describe("App", () => {
-  it("renders the application heading", () => {
-    render(<App />);
+  it("renders the Explore page", () => {
+    render(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>,
+    );
 
     expect(
-      screen.getByRole("heading", {
-        name: /event ticket booking/i,
-      }),
+      screen.getByRole("heading", { name: /explore events/i }),
     ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -7,6 +6,7 @@ import MyBookingsPage from "./my-bookings-page";
 import LoginPage from "./login-page";
 import RegisterPage from "./register-page";
 import AdminPage from "./admin-page";
+import { MemoryRouter } from "react-router-dom";
 
 describe("Application pages", () => {
   it("renders the Explore page", () => {
@@ -24,7 +24,11 @@ describe("Application pages", () => {
   });
 
   it("renders the Login page", () => {
-    render(<LoginPage />);
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
     expect(
       screen.getByRole("heading", { name: /welcome back/i }),
     ).toBeInTheDocument();
@@ -42,5 +46,40 @@ describe("Application pages", () => {
     expect(
       screen.getByRole("heading", { name: /event management/i }),
     ).toBeInTheDocument();
+  });
+
+  it("shows email and password fields on the Login page", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+  });
+
+  it("shows a sign-in button on the Login page", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /sign in/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("provides a link to the Register page", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: /create an account/i }),
+    ).toHaveAttribute("href", "/register");
   });
 });
