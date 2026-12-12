@@ -21,27 +21,42 @@ interface Result {
  */
 export function useEvents(filters: EventFilters) {
   const [attempt, setAttempt] = useState(0);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
     let isStale = false;
     const hasFilters = Object.keys(filters).length > 0;
-    const settle = (events: EventSummary[], error: string) => {
-      if (!isStale) {
-        setResult({ filters, attempt, events, error });
-      }
-    };
 
     (hasFilters ? searchEvents(filters) : listEvents()).then(
-      (events) => settle(events, ""),
-      (error: unknown) =>
-        settle([], getApiErrorMessage(error, "Unable to load events.")),
+      (events) => {
+        if (!isStale) {
+          setResult({ filters, attempt, events, error: "" });
+        }
+      },
+      (error: unknown) => {
+        if (isStale) {
+          return;
+        }
+
+        const message = getApiErrorMessage(error, "Unable to load events.");
+
+        // A failed refresh of events already on screen keeps them; only a
+        // failed first load for these filters shows an error.
+        setResult((previous) =>
+          previous?.filters === filters &&
+          previous.attempt === attempt &&
+          previous.error === ""
+            ? previous
+            : { filters, attempt, events: [], error: message },
+        );
+      },
     );
 
     return () => {
       isStale = true;
     };
-  }, [filters, attempt]);
+  }, [filters, attempt, refreshCount]);
 
   // Loading until the stored result belongs to the current request.
   const isLoading =
@@ -52,5 +67,7 @@ export function useEvents(filters: EventFilters) {
     error: isLoading ? "" : result.error,
     isLoading,
     retry: () => setAttempt((current) => current + 1),
+    /** Fetches again but keeps showing the current events until it lands. */
+    refresh: () => setRefreshCount((current) => current + 1),
   };
 }
