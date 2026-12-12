@@ -7,6 +7,7 @@ import LoginPage from "./login-page";
 import RegisterPage from "./register-page";
 import AdminPage from "./admin-page";
 import { MemoryRouter } from "react-router-dom";
+import { AuthProvider } from "../context/auth-context";
 
 describe("Application pages", () => {
   it("renders the Explore page", () => {
@@ -26,7 +27,9 @@ describe("Application pages", () => {
   it("renders the Login page", () => {
     render(
       <MemoryRouter>
-        <LoginPage />
+        <AuthProvider>
+          <LoginPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
     expect(
@@ -56,7 +59,9 @@ describe("Application pages", () => {
   it("shows email and password fields on the Login page", () => {
     render(
       <MemoryRouter>
-        <LoginPage />
+        <AuthProvider>
+          <LoginPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -67,7 +72,9 @@ describe("Application pages", () => {
   it("shows a sign-in button on the Login page", () => {
     render(
       <MemoryRouter>
-        <LoginPage />
+        <AuthProvider>
+          <LoginPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -79,7 +86,9 @@ describe("Application pages", () => {
   it("provides a link to the Register page", () => {
     render(
       <MemoryRouter>
-        <LoginPage />
+        <AuthProvider>
+          <LoginPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 

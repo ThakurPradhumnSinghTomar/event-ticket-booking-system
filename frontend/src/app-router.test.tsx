@@ -4,12 +4,15 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "./context/theme-context";
 import AppRouter from "./app-router";
+import { AuthProvider } from "./context/auth-context";
 
 function renderAtRoute(route: string) {
   return render(
     <MemoryRouter initialEntries={[route]}>
       <ThemeProvider>
-        <AppRouter />
+        <AuthProvider>
+          <AppRouter />
+        </AuthProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
