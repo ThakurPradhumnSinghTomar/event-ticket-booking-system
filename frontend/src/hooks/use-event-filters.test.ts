@@ -61,6 +61,19 @@ describe("toEventFilters", () => {
   });
 });
 
+describe("toEventFilters with an impossible date", () => {
+  // Some browsers let a user type a six-digit year into a date input.
+  it.each(["startDate", "endDate"] as const)(
+    "reports it instead of throwing for %s",
+    (field) => {
+      const result = toEventFilters(values({ [field]: "202700-06-01" }));
+
+      expect(result.error).toMatch(/valid date/i);
+      expect(result.filters).not.toHaveProperty(field);
+    },
+  );
+});
+
 describe("useEventFilters", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
