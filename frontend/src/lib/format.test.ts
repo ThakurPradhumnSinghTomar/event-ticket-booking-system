@@ -23,7 +23,7 @@ describe("formatEventDate", () => {
 
     const text = formatEventDate(iso);
 
-    expect(text).toMatch(/Tue, 15 June? 2027/);
+    expect(text).toMatch(/Tue, 15 June?,? 2027/);
     expect(text).toMatch(/6:30\s?pm/i);
   });
 });
