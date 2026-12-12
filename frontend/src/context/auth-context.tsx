@@ -7,8 +7,7 @@ import {
   registerUser,
   type AuthCredentials,
 } from "../services/auth.service";
-
-const TOKEN_KEY = "token";
+import { tokenStorage } from "../lib/token-storage";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -17,24 +16,24 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [isLoading, setIsLoading] = useState(
-    () => localStorage.getItem(TOKEN_KEY) !== null,
+    () => tokenStorage.get() !== null,
   );
 
   useEffect(() => {
-    if (localStorage.getItem(TOKEN_KEY) === null) {
+    if (tokenStorage.get() === null) {
       return;
     }
 
     getCurrentUser()
       .then(setUser)
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .catch(() => tokenStorage.clear())
       .finally(() => setIsLoading(false));
   }, []);
 
   async function login(credentials: AuthCredentials) {
     const result = await loginUser(credentials);
 
-    localStorage.setItem(TOKEN_KEY, result.token);
+    tokenStorage.set(result.token);
     setUser(result.user);
   }
 
@@ -43,7 +42,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }
 
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
+    tokenStorage.clear();
     setUser(null);
   }
 
