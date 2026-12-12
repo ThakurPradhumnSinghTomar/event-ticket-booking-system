@@ -1,4 +1,3 @@
-
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import app from "./app";
@@ -12,7 +11,7 @@ describe("POST /api/events", () => {
       role: "ADMIN",
     },
     env.JWT_SECRET,
-    { expiresIn: "1h" },
+    { expiresIn: "1h" }
   );
 
   const userToken = jwt.sign(
@@ -21,7 +20,7 @@ describe("POST /api/events", () => {
       role: "USER",
     },
     env.JWT_SECRET,
-    { expiresIn: "1h" },
+    { expiresIn: "1h" }
   );
 
   const validEvent = {
@@ -34,6 +33,15 @@ describe("POST /api/events", () => {
     seatsAvailable: 500,
   };
 
+  async function createTestEvent() {
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(validEvent);
+
+    return response.body.event;
+  }
+
   beforeEach(async () => {
     await resetDatabase();
   });
@@ -43,9 +51,7 @@ describe("POST /api/events", () => {
   });
 
   it("should reject an unauthenticated request", async () => {
-    const response = await request(app)
-      .post("/api/events")
-      .send(validEvent);
+    const response = await request(app).post("/api/events").send(validEvent);
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
@@ -75,7 +81,7 @@ describe("POST /api/events", () => {
         venue: validEvent.venue,
         category: validEvent.category,
         seatsAvailable: validEvent.seatsAvailable,
-      }),
+      })
     );
   });
 
@@ -142,5 +148,65 @@ describe("POST /api/events", () => {
       });
 
     expect(response.status).toBe(400);
+  });
+
+  describe("POST /api/events/:id/add-seats", () => {
+    it("should reject an unauthenticated request", async () => {
+      const event = await createTestEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .send({ seats: 10 });
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe("UNAUTHORIZED");
+    });
+
+    it("should reject a regular user", async () => {
+      const event = await createTestEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set("Authorization", `Bearer ${userToken}`)
+        .send({ seats: 10 });
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe("FORBIDDEN");
+    });
+
+    it("should allow an admin to add seats", async () => {
+      const event = await createTestEvent();
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.event.seatsAvailable).toBe(510);
+    });
+
+    it.each([0, -1, 1.5, "10", null])(
+      "should reject an invalid seat count: %s",
+      async (seats) => {
+        const event = await createTestEvent();
+
+        const response = await request(app)
+          .post(`/api/events/${event.id}/add-seats`)
+          .set("Authorization", `Bearer ${adminToken}`)
+          .send({ seats });
+
+        expect(response.status).toBe(400);
+      }
+    );
+
+    it("should return 404 if the event does not exist", async () => {
+      const response = await request(app)
+        .post("/api/events/00000000-0000-4000-8000-000000000000/add-seats")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+
+      expect(response.status).toBe(404);
+    });
   });
 });
