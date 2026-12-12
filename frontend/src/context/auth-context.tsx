@@ -21,13 +21,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-
-    if (!token) {
+    if (localStorage.getItem(TOKEN_KEY) === null) {
       return;
     }
 
-    getCurrentUser(token)
+    getCurrentUser()
       .then(setUser)
       .catch(() => localStorage.removeItem(TOKEN_KEY))
       .finally(() => setIsLoading(false));

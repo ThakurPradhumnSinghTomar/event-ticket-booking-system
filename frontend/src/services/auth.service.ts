@@ -53,14 +53,8 @@ export async function loginUser(
   return response.data;
 }
 
-export async function getCurrentUser(
-  token: string,
-): Promise<CurrentUser> {
-  const response = await api.get<CurrentUserResponse>("/auth/me", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const response = await api.get<CurrentUserResponse>("/auth/me");
 
   return response.data.user;
 }
