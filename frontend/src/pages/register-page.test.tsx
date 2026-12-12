@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import RegisterPage from "./register-page";
+import {
+  axiosErrorWithResponse,
+  axiosNetworkError,
+} from "../test/axios-error";
 
 const { registerMock, navigateMock } = vi.hoisted(() => ({
   registerMock: vi.fn(),
@@ -88,6 +92,35 @@ describe("RegisterPage behavior", () => {
       await screen.findByText(/email is already registered/i),
     ).toBeInTheDocument();
 
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a duplicate email",
+      axiosErrorWithResponse(409, { error: { code: "CONFLICT", message: "Email is already registered" } }),
+      "Email is already registered",
+    ],
+    ["a network failure", axiosNetworkError(), "Unable to reach the server"],
+    ["an unknown error", null, "Registration failed. Please try again."],
+  ])("shows a useful message for %s", async (_label, failure, message) => {
+    registerMock.mockRejectedValue(failure);
+
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(navigateMock).not.toHaveBeenCalled();
   });
 });

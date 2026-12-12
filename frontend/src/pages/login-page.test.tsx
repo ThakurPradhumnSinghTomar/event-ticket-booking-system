@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import LoginPage from "./login-page";
+import {
+  axiosErrorWithResponse,
+  axiosNetworkError,
+} from "../test/axios-error";
 
 const { loginMock, navigateMock } = vi.hoisted(() => ({
   loginMock: vi.fn(),
@@ -81,6 +85,35 @@ describe("LoginPage behavior", () => {
       await screen.findByText(/invalid email or password/i),
     ).toBeInTheDocument();
 
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "invalid credentials",
+      axiosErrorWithResponse(401, { error: { code: "UNAUTHORIZED", message: "Invalid email or password" } }),
+      "Invalid email or password",
+    ],
+    ["a network failure", axiosNetworkError(), "Unable to reach the server"],
+    ["an unknown error", null, "Unable to sign in. Please try again."],
+  ])("shows a useful message for %s", async (_label, failure, message) => {
+    loginMock.mockRejectedValue(failure);
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(navigateMock).not.toHaveBeenCalled();
   });
 });
