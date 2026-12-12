@@ -6,6 +6,7 @@ import {
   formatEventDate,
   formatPrice,
 } from "../../lib/format";
+import { getBookingBlock, type BookingBlock } from "../../lib/event-availability";
 import type { EventSummary } from "../../services/event.service";
 
 interface EventCardProps {
@@ -13,6 +14,12 @@ interface EventCardProps {
   /** Called when the user chooses to book tickets for this event. */
   onBook: (event: EventSummary) => void;
 }
+
+const BLOCK_REASONS: Record<BookingBlock, string> = {
+  CANCELLED: "This event was cancelled",
+  STARTED: "This event has already started",
+  SOLD_OUT: "No seats left to book",
+};
 
 function seatsLabel(seats: number) {
   if (seats === 0) {
@@ -24,6 +31,8 @@ function seatsLabel(seats: number) {
 
 export default function EventCard({ event, onBook }: EventCardProps) {
   const titleId = useId();
+  const reasonId = useId();
+  const block = getBookingBlock(event);
 
   return (
     <article
@@ -31,8 +40,15 @@ export default function EventCard({ event, onBook }: EventCardProps) {
       className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-accent"
     >
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="rounded-full bg-surface-hover px-3 py-1 font-semibold text-accent">
-          {formatCategory(event.category)}
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-surface-hover px-3 py-1 font-semibold text-accent">
+            {formatCategory(event.category)}
+          </span>
+          {event.status === "CANCELLED" && (
+            <span className="rounded-full border border-danger px-3 py-1 font-semibold text-danger">
+              Cancelled
+            </span>
+          )}
         </span>
         <span className="font-mono text-foreground-muted">{event.code}</span>
       </div>
@@ -69,11 +85,21 @@ export default function EventCard({ event, onBook }: EventCardProps) {
 
       <button
         type="button"
+        disabled={block !== null}
+        aria-describedby={block ? reasonId : undefined}
         onClick={() => onBook(event)}
-        className="mt-5 w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+        className="mt-5 w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
       >
         Book
       </button>
+      {block && (
+        <p
+          id={reasonId}
+          className="mt-2 text-center text-sm text-foreground-secondary"
+        >
+          {BLOCK_REASONS[block]}
+        </p>
+      )}
     </article>
   );
 }
