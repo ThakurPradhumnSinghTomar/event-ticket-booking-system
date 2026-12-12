@@ -70,7 +70,7 @@ describe("Authentication service", () => {
     expect(result).toEqual(response.data);
   });
 
-  it("fetches the current user using the supplied token", async () => {
+  it("fetches the current user from the /auth/me endpoint", async () => {
     const response = {
       data: {
         user: {
@@ -82,13 +82,9 @@ describe("Authentication service", () => {
 
     vi.mocked(api.get).mockResolvedValue(response);
 
-    const result = await getCurrentUser("jwt-token");
+    const result = await getCurrentUser();
 
-    expect(api.get).toHaveBeenCalledWith("/auth/me", {
-      headers: {
-        Authorization: "Bearer jwt-token",
-      },
-    });
+    expect(api.get).toHaveBeenCalledWith("/auth/me");
     expect(result).toEqual(response.data.user);
   });
 });
