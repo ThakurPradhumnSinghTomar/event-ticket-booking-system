@@ -25,7 +25,7 @@ export default function BookTicketDialog({
 }: BookTicketDialogProps) {
   const [value, setValue] = useState("1");
   const [booking, setBooking] = useState<Booking | null>(null);
-  const { run } = useApiAction(bookEvent, "Unable to book tickets.");
+  const { run, isRunning } = useApiAction(bookEvent, "Unable to book tickets.");
   const maxTickets = event.seatsAvailable;
 
   const count = Number(value);
@@ -81,7 +81,7 @@ export default function BookTicketDialog({
   }
 
   return (
-    <Modal title="Book tickets" onClose={onClose}>
+    <Modal title="Book tickets" onClose={onClose} canClose={!isRunning}>
       <p className="mt-2 font-medium break-words">{event.name}</p>
       <p className="mt-1 text-sm text-foreground-secondary">
         {formatPrice(event.price)} per ticket
@@ -96,7 +96,7 @@ export default function BookTicketDialog({
             type="button"
             aria-label="Decrease tickets"
             className={stepButtonClass}
-            disabled={isValid && count <= 1}
+            disabled={isRunning || (isValid && count <= 1)}
             onClick={() => step(-1)}
           >
             <Minus size={16} aria-hidden="true" />
@@ -109,6 +109,7 @@ export default function BookTicketDialog({
             max={maxTickets}
             step={1}
             autoFocus
+            disabled={isRunning}
             value={value}
             onChange={(changeEvent) => setValue(changeEvent.target.value)}
             className="h-11 w-24 rounded-lg border border-border bg-surface px-3 text-center"
@@ -117,7 +118,7 @@ export default function BookTicketDialog({
             type="button"
             aria-label="Increase tickets"
             className={stepButtonClass}
-            disabled={isValid && count >= maxTickets}
+            disabled={isRunning || (isValid && count >= maxTickets)}
             onClick={() => step(1)}
           >
             <Plus size={16} aria-hidden="true" />
@@ -143,18 +144,19 @@ export default function BookTicketDialog({
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button
           type="button"
+          disabled={isRunning}
           onClick={onClose}
-          className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover"
+          className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Close
         </button>
         <button
           type="button"
-          disabled={!isValid}
+          disabled={!isValid || isRunning}
           onClick={submit}
           className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
         >
-          Confirm booking
+          {isRunning ? "Booking..." : "Confirm booking"}
         </button>
       </div>
     </Modal>
