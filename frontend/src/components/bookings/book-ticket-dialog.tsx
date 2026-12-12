@@ -15,6 +15,14 @@ interface BookTicketDialogProps {
   onRefresh: () => void;
 }
 
+/** Failures after which the seat counts on screen may be out of date. */
+const SEAT_STATE_CODES = new Set([
+  "INSUFFICIENT_SEATS",
+  "BOOKING_UNAVAILABLE",
+  "EVENT_NOT_BOOKABLE",
+  "EVENT_NOT_FOUND",
+]);
+
 const stepButtonClass =
   "flex h-11 w-11 items-center justify-center rounded-lg border border-border hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
 
@@ -25,7 +33,7 @@ export default function BookTicketDialog({
 }: BookTicketDialogProps) {
   const [value, setValue] = useState("1");
   const [booking, setBooking] = useState<Booking | null>(null);
-  const { run, isRunning } = useApiAction(bookEvent, "Unable to book tickets.");
+  const { run, isRunning, error } = useApiAction(bookEvent, "Unable to book tickets.");
   const maxTickets = event.seatsAvailable;
 
   const count = Number(value);
@@ -46,6 +54,8 @@ export default function BookTicketDialog({
 
     if (outcome.ok) {
       setBooking(outcome.data);
+      onRefresh();
+    } else if (outcome.code && SEAT_STATE_CODES.has(outcome.code)) {
       onRefresh();
     }
   }
@@ -130,6 +140,15 @@ export default function BookTicketDialog({
           </p>
         )}
       </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-danger px-3 py-2 text-sm text-danger"
+        >
+          {error}
+        </p>
+      )}
 
       <p
         aria-live="polite"
