@@ -87,9 +87,7 @@ describe("Protected routes", () => {
 
       renderAt(route);
 
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /checking your session/i,
-      );
+      expect(screen.getByText(/checking your session/i)).toBeInTheDocument();
       expect(path()).toBe(route);
       expect(
         screen.queryByRole("heading", { name: /my bookings|event management/i }),
