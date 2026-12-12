@@ -52,4 +52,43 @@ describe("EventCard", () => {
 
     expect(onBook).toHaveBeenCalledExactlyOnceWith(event);
   });
+
+  it.each([
+    ["sold out", { seatsAvailable: 0 }, "No seats left to book"],
+    [
+      "already started",
+      { startsAt: "2020-01-01T10:00:00.000Z" },
+      "This event has already started",
+    ],
+    ["cancelled", { status: "CANCELLED" as const }, "This event was cancelled"],
+  ])(
+    "disables Book with a visible reason when the event is %s",
+    async (_name, overrides, reason) => {
+      const onBook = vi.fn();
+      render(<EventCard event={makeEvent(overrides)} onBook={onBook} />);
+
+      const button = screen.getByRole("button", { name: "Book" });
+      expect(button).toBeDisabled();
+      expect(screen.getByText(reason)).toBeVisible();
+      expect(button).toHaveAccessibleDescription(reason);
+
+      await userEvent.click(button);
+      expect(onBook).not.toHaveBeenCalled();
+    },
+  );
+
+  it("badges a cancelled event", () => {
+    render(
+      <EventCard event={makeEvent({ status: "CANCELLED" })} onBook={vi.fn()} />,
+    );
+
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
+  });
+
+  it("does not badge or explain an event that can be booked", () => {
+    render(<EventCard event={makeEvent()} onBook={vi.fn()} />);
+
+    expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).not.toHaveAccessibleDescription();
+  });
 });
