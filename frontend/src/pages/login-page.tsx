@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Ticket } from "lucide-react";
 import { useAuth } from "../context/use-auth";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -24,9 +25,7 @@ export default function LoginPage() {
       navigate("/");
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to sign in. Please try again.",
+        getApiErrorMessage(error, "Unable to sign in. Please try again."),
       );
     } finally {
       setIsSubmitting(false);

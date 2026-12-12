@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Ticket } from "lucide-react";
 import { useAuth } from "../context/use-auth";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -27,9 +28,7 @@ export default function RegisterPage() {
       navigate("/login");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Registration failed. Please try again.",
+        getApiErrorMessage(err, "Registration failed. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
