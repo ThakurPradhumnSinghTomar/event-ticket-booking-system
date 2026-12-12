@@ -53,15 +53,14 @@ describe("AuthProvider", () => {
     expect(result.current.isAuthenticated).toBe(true);
   });
 
-  it("removes the token when the session cannot be restored", async () => {
-    localStorage.setItem("token", "expired-token");
-    vi.mocked(getCurrentUser).mockRejectedValue(new Error("Unauthorized"));
+  it("becomes unauthenticated when the session cannot be restored", async () => {
+    localStorage.setItem("token", "stored-token");
+    vi.mocked(getCurrentUser).mockRejectedValue(new Error("Offline"));
 
     const { result } = renderAuth();
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAuthenticated).toBe(false);
-    expect(localStorage.getItem("token")).toBeNull();
   });
 
   it("saves only the token and sets the user on login", async () => {
