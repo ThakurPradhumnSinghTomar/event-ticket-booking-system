@@ -2,12 +2,14 @@ import type { RequestHandler } from "express";
 import { createEvent as createEventService } from "../services/event.service";
 import { getUpcomingEvents } from "../services/event.service";
 import { eventSearchSchema } from "../schemas/event-search.schema";
+import type { Request, Response, NextFunction } from "express";
 import {
   searchUpcomingEvents,
   updateEventDetails,
   deleteEvent,
 } from "../services/event.service";
 import { AppError } from "../errors/app-error";
+import { addSeatsToEvent } from "../services/add-seats.service";
 
 export const createEvent: RequestHandler = async (req, res, next) => {
   try {
@@ -80,11 +82,7 @@ export const updateEventController: RequestHandler = async (req, res, next) => {
   }
 };
 
-export const deleteEventController: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const deleteEventController: RequestHandler = async (req, res, next) => {
   try {
     const eventId = Array.isArray(req.params.id)
       ? req.params.id[0]
@@ -92,7 +90,7 @@ export const deleteEventController: RequestHandler = async (
 
     if (!eventId) {
       return next(
-        new AppError(400, "INVALID_EVENT_ID", "Event ID is required"),
+        new AppError(400, "INVALID_EVENT_ID", "Event ID is required")
       );
     }
 
@@ -103,3 +101,25 @@ export const deleteEventController: RequestHandler = async (
     next(error);
   }
 };
+
+export async function addSeatsController(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const eventId = req.params.id;
+
+    if (typeof eventId !== "string") {
+      throw new AppError(400, "INVALID_REQUEST", "Invalid event ID");
+    }
+
+    const { seats } = req.body;
+
+    const event = await addSeatsToEvent(eventId, seats);
+
+    res.status(200).json({ event });
+  } catch (error) {
+    next(error);
+  }
+}

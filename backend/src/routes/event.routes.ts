@@ -5,7 +5,8 @@ import {
   listUpcomingEvents,
   searchEventsController,
   updateEventController,
-  deleteEventController
+  deleteEventController,
+  addSeatsController
 } from "../controllers/event.controller";
 import { authenticate } from "../middleware/authenticate";
 import { requireAdmin } from "../middleware/require-admin";
@@ -13,7 +14,7 @@ import { validate } from "../middleware/validate";
 import { createEventSchema} from "../schemas/event.schema";
 import { createBookingController } from "../controllers/booking.controller";
 import { createBookingSchema } from "../schemas/booking.schema";
-
+import { addSeatsSchema } from "../schemas/add-seats.schema";
 const router = Router();
 
 router.post(
@@ -34,6 +35,7 @@ router.put(
   updateEventController,
 );
 
+
 router.delete(
   "/:id",
   authenticate,
@@ -46,6 +48,14 @@ router.post(
   authenticate,
   validate(createBookingSchema),
   createBookingController,
+);
+
+router.post(
+  "/:id/add-seats",
+  authenticate,
+  requireAdmin,
+  validate(addSeatsSchema),
+  addSeatsController,
 );
 
 export default router;

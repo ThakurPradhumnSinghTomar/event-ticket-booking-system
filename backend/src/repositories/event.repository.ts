@@ -52,3 +52,14 @@ export async function cancelEvent(id: string) {
     },
   });
 }
+
+export async function addEventSeats(eventId: string, seats: number) {
+  return prisma.event.update({
+    where: { id: eventId },
+    data: {
+      seatsAvailable: {
+        increment: seats,
+      },
+    },
+  });
+}
