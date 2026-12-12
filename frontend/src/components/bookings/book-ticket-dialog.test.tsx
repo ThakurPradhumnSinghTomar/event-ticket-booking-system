@@ -310,4 +310,15 @@ describe("BookTicketDialog", () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it("disables the steppers when the event cannot be booked", () => {
+    renderDialog({ seatsAvailable: 0 });
+
+    expect(
+      screen.getByRole("button", { name: "Increase tickets" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Decrease tickets" }),
+    ).toBeDisabled();
+  });
 });
