@@ -91,4 +91,54 @@ describe("useEvents", () => {
 
     expect(result.current.events[0].name).toBe("Newer");
   });
+
+  describe("refresh", () => {
+    it("fetches fresh events without going back to loading", async () => {
+      vi.mocked(listEvents).mockResolvedValueOnce([makeEvent({ seatsAvailable: 5 })]);
+      const { result } = renderEvents();
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      vi.mocked(listEvents).mockResolvedValueOnce([makeEvent({ seatsAvailable: 3 })]);
+      act(() => result.current.refresh());
+
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.events[0].seatsAvailable).toBe(5);
+      await waitFor(() =>
+        expect(result.current.events[0].seatsAvailable).toBe(3),
+      );
+    });
+
+    it("keeps the events on screen when a refresh fails", async () => {
+      vi.mocked(listEvents).mockResolvedValueOnce([makeEvent()]);
+      const { result } = renderEvents();
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      vi.mocked(listEvents).mockRejectedValueOnce(new Error("offline"));
+      await act(async () => result.current.refresh());
+
+      expect(result.current.events).toEqual([makeEvent()]);
+      expect(result.current.error).toBe("");
+    });
+
+    it("ignores a slow refresh that was overtaken by a newer one", async () => {
+      vi.mocked(listEvents).mockResolvedValueOnce([makeEvent()]);
+      const { result } = renderEvents();
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let resolveSlow!: (events: EventSummary[]) => void;
+      vi.mocked(listEvents).mockReturnValueOnce(
+        new Promise((resolve) => (resolveSlow = resolve)),
+      );
+      act(() => result.current.refresh());
+      vi.mocked(listEvents).mockResolvedValueOnce([makeEvent({ seatsAvailable: 1 })]);
+      act(() => result.current.refresh());
+      await waitFor(() =>
+        expect(result.current.events[0].seatsAvailable).toBe(1),
+      );
+
+      await act(async () => resolveSlow([makeEvent({ seatsAvailable: 99 })]));
+
+      expect(result.current.events[0].seatsAvailable).toBe(1);
+    });
+  });
 });
