@@ -1,19 +1,27 @@
+import EventFilters from "./event-filters";
 import EventList from "./event-list";
+import { useEventFilters } from "../../hooks/use-event-filters";
 import { useEvents } from "../../hooks/use-events";
-import type { EventFilters } from "../../services/event.service";
-
-const NO_FILTERS: EventFilters = {};
 
 export default function EventExplorer() {
-  const { events, isLoading, error, retry } = useEvents(NO_FILTERS);
+  const { filters, ...form } = useEventFilters();
+  const { events, isLoading, error, retry } = useEvents(filters);
+  const isFiltered = Object.keys(filters).length > 0;
 
   return (
-    <EventList
-      events={events}
-      isLoading={isLoading}
-      error={error}
-      emptyMessage="No upcoming events yet."
-      onRetry={retry}
-    />
+    <>
+      <EventFilters {...form} />
+      <EventList
+        events={events}
+        isLoading={isLoading}
+        error={error}
+        emptyMessage={
+          isFiltered
+            ? "No events match your filters."
+            : "No upcoming events yet."
+        }
+        onRetry={retry}
+      />
+    </>
   );
 }
