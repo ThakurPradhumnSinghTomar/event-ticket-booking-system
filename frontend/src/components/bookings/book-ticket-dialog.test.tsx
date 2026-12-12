@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -142,6 +142,51 @@ describe("BookTicketDialog", () => {
       ).toHaveAttribute("href", "/my-bookings");
       await user.click(done);
       expect(onClose).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("while the request is in progress", () => {
+    async function startBooking() {
+      let resolve!: (booking: ReturnType<typeof makeBooking>) => void;
+      vi.mocked(bookEvent).mockReturnValue(
+        new Promise((done) => (resolve = done)),
+      );
+      const view = renderDialog();
+      const confirm = screen.getByRole("button", { name: "Confirm booking" });
+
+      await view.user.dblClick(confirm);
+
+      return { ...view, resolve };
+    }
+
+    it("books once however many times submit is clicked", async () => {
+      await startBooking();
+
+      expect(bookEvent).toHaveBeenCalledOnce();
+    });
+
+    it("disables submit and the controls that change the booking", async () => {
+      await startBooking();
+
+      expect(screen.getByRole("button", { name: "Booking..." })).toBeDisabled();
+      expect(tickets()).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Increase tickets" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Decrease tickets" }),
+      ).toBeDisabled();
+    });
+
+    it("cannot be closed until the request finishes", async () => {
+      const { user, onClose, resolve } = await startBooking();
+
+      expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(onClose).not.toHaveBeenCalled();
+
+      await act(async () => resolve(makeBooking()));
+      expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
     });
   });
 });
