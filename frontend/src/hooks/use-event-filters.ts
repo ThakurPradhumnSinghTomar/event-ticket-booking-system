@@ -28,7 +28,15 @@ export const EMPTY_FILTER_VALUES: EventFilterValues = {
   maxPrice: "",
 };
 
+function isRealDate(date: string) {
+  return !Number.isNaN(new Date(`${date}T00:00:00`).getTime());
+}
+
 function validate({ minPrice, maxPrice, startDate, endDate }: EventFilterValues) {
+  if ([startDate, endDate].some((date) => date && !isRealDate(date))) {
+    return "Enter a valid date.";
+  }
+
   if (Number(minPrice) < 0 || Number(maxPrice) < 0) {
     return "Prices cannot be negative.";
   }
@@ -64,10 +72,14 @@ export function toEventFilters(values: EventFilterValues): {
       ...(name && { name }),
       ...(venue && { venue }),
       ...(category && { category }),
-      ...(startDate && {
+      ...(startDate &&
+        isRealDate(startDate) && {
         startDate: localDayBoundary(startDate, "00:00:00.000"),
       }),
-      ...(endDate && { endDate: localDayBoundary(endDate, "23:59:59.999") }),
+      ...(endDate &&
+        isRealDate(endDate) && {
+          endDate: localDayBoundary(endDate, "23:59:59.999"),
+        }),
       ...(minPrice && { minPrice: Number(minPrice) }),
       ...(maxPrice && { maxPrice: Number(maxPrice) }),
     },
