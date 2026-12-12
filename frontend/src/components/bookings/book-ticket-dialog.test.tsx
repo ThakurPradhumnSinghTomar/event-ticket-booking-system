@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import BookTicketDialog from "./book-ticket-dialog";
 import { bookEvent } from "../../services/booking.service";
+import { makeBooking } from "../../test/booking-factory";
 import { makeEvent } from "../../test/event-factory";
 import type { EventSummary } from "../../services/event.service";
 
@@ -98,5 +99,49 @@ describe("BookTicketDialog", () => {
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(bookEvent).not.toHaveBeenCalled();
+  });
+
+  describe("submitting", () => {
+    it("books the chosen tickets and confirms the booking", async () => {
+      vi.mocked(bookEvent).mockResolvedValue(
+        makeBooking({ tickets: 3, totalPrice: "1497" }),
+      );
+      const { user } = renderDialog();
+
+      await user.clear(tickets());
+      await user.type(tickets(), "3");
+      await user.click(screen.getByRole("button", { name: "Confirm booking" }));
+
+      expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
+      expect(bookEvent).toHaveBeenCalledExactlyOnceWith("event-1", 3);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent("3 tickets");
+      expect(dialog).toHaveTextContent("₹1,497");
+    });
+
+    it("asks for the seat counts to be refreshed after booking", async () => {
+      vi.mocked(bookEvent).mockResolvedValue(makeBooking());
+      const { user, onRefresh } = renderDialog();
+
+      await user.click(screen.getByRole("button", { name: "Confirm booking" }));
+      await screen.findByText("Booking confirmed");
+
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("offers My Bookings and closes from the confirmation", async () => {
+      vi.mocked(bookEvent).mockResolvedValue(makeBooking());
+      const { user, onClose } = renderDialog();
+
+      await user.click(screen.getByRole("button", { name: "Confirm booking" }));
+
+      const done = await screen.findByRole("button", { name: "Done" });
+      expect(done).toHaveFocus();
+      expect(
+        screen.getByRole("link", { name: "View my bookings" }),
+      ).toHaveAttribute("href", "/my-bookings");
+      await user.click(done);
+      expect(onClose).toHaveBeenCalledOnce();
+    });
   });
 });
