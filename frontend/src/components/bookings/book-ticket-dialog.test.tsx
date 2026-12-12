@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+
+import BookTicketDialog from "./book-ticket-dialog";
+import { bookEvent } from "../../services/booking.service";
+import { makeEvent } from "../../test/event-factory";
+import type { EventSummary } from "../../services/event.service";
+
+vi.mock("../../services/booking.service", () => ({ bookEvent: vi.fn() }));
+
+function renderDialog(overrides: Partial<EventSummary> = {}) {
+  const onClose = vi.fn();
+  const onRefresh = vi.fn();
+  const view = render(
+    <MemoryRouter>
+      <BookTicketDialog
+        event={makeEvent({ price: "499", seatsAvailable: 10, ...overrides })}
+        onClose={onClose}
+        onRefresh={onRefresh}
+      />
+    </MemoryRouter>,
+  );
+
+  return { ...view, onClose, onRefresh, user: userEvent.setup() };
+}
+
+const tickets = () => screen.getByLabelText("Number of tickets");
+const total = () => screen.getByText(/^Total/);
+
+describe("BookTicketDialog", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("shows the event, the unit price and the total for one ticket", () => {
+    renderDialog();
+
+    const dialog = screen.getByRole("dialog", { name: "Book tickets" });
+    expect(dialog).toHaveTextContent("Rock Music Festival");
+    expect(dialog).toHaveTextContent("₹499 per ticket");
+    expect(tickets()).toHaveValue(1);
+    expect(total()).toHaveTextContent("₹499");
+  });
+
+  it("puts focus on the ticket count", () => {
+    renderDialog();
+
+    expect(tickets()).toHaveFocus();
+  });
+
+  it("updates the total when the count changes", async () => {
+    const { user } = renderDialog();
+
+    await user.clear(tickets());
+    await user.type(tickets(), "3");
+
+    expect(total()).toHaveTextContent("₹1,497");
+  });
+
+  it("steps the count between 1 and the seats available", async () => {
+    const { user } = renderDialog({ seatsAvailable: 2 });
+    const decrease = screen.getByRole("button", { name: "Decrease tickets" });
+    const increase = screen.getByRole("button", { name: "Increase tickets" });
+
+    expect(decrease).toBeDisabled();
+    await user.click(increase);
+    expect(tickets()).toHaveValue(2);
+    expect(increase).toBeDisabled();
+    await user.click(decrease);
+    expect(tickets()).toHaveValue(1);
+  });
+
+  it.each(["", "0", "11", "1.5", "-2"])(
+    "rejects %j tickets and explains the allowed range",
+    async (value) => {
+      const { user } = renderDialog();
+
+      await user.clear(tickets());
+      if (value) {
+        await user.type(tickets(), value);
+      }
+
+      expect(
+        screen.getByText("Enter a whole number from 1 to 10."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Confirm booking" }),
+      ).toBeDisabled();
+    },
+  );
+
+  it("closes without booking", async () => {
+    const { user, onClose } = renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(bookEvent).not.toHaveBeenCalled();
+  });
+});
