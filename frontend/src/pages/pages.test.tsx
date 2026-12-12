@@ -40,7 +40,9 @@ describe("Application pages", () => {
   it("renders the Register page", () => {
     render(
       <MemoryRouter>
-        <RegisterPage />
+        <AuthProvider>
+          <RegisterPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -100,7 +102,9 @@ describe("Application pages", () => {
   it("shows email and password fields on the Register page", () => {
     render(
       <MemoryRouter>
-        <RegisterPage />
+        <AuthProvider>
+          <RegisterPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -111,7 +115,9 @@ describe("Application pages", () => {
   it("shows a create-account button on the Register page", () => {
     render(
       <MemoryRouter>
-        <RegisterPage />
+        <AuthProvider>
+          <RegisterPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 
@@ -123,7 +129,9 @@ describe("Application pages", () => {
   it("provides a link to the Login page", () => {
     render(
       <MemoryRouter>
-        <RegisterPage />
+        <AuthProvider>
+          <RegisterPage />
+        </AuthProvider>
       </MemoryRouter>,
     );
 

@@ -1,8 +1,41 @@
 
-import { Link } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Ticket } from "lucide-react";
+import { useAuth } from "../context/use-auth";
 
 export default function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      await register({
+        email: String(formData.get("email")),
+        password: String(formData.get("password")),
+      });
+
+      navigate("/login");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Registration failed. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-5 py-12 text-foreground">
       <div className="w-full max-w-md">
@@ -25,22 +58,7 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <form className="space-y-5">
-            <div>
-              <label htmlFor="name" className="mb-2 block text-sm font-medium">
-                Full Name
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Your full name"
-                required
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-accent"
-              />
-            </div>
-
+          <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-medium">
                 Email Address
@@ -75,11 +93,18 @@ export default function RegisterPage() {
               </p>
             </div>
 
+            {error && (
+              <p role="alert" className="text-sm text-danger">
+                {error}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground transition hover:bg-accent-hover"
+              disabled={isSubmitting}
+              className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground transition hover:bg-accent-hover disabled:opacity-60"
             >
-              Create Account
+              {isSubmitting ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 
