@@ -54,7 +54,7 @@ export default function EventFilters({
         className={controlClass}
       />
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-3 *:min-w-0 sm:gap-4 lg:grid-cols-6">
         <div>
           <label htmlFor="filter-category" className={labelClass}>
             Category
