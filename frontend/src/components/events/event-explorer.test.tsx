@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 import EventExplorer from "./event-explorer";
 import { listEvents, searchEvents } from "../../services/event.service";
+import { bookEvent } from "../../services/booking.service";
+import { axiosErrorWithResponse } from "../../test/axios-error";
+import { makeBooking } from "../../test/booking-factory";
 import { makeEvent } from "../../test/event-factory";
 
 vi.mock("../../services/event.service", async (importOriginal) => ({
@@ -11,6 +15,8 @@ vi.mock("../../services/event.service", async (importOriginal) => ({
   listEvents: vi.fn(),
   searchEvents: vi.fn(),
 }));
+
+vi.mock("../../services/booking.service", () => ({ bookEvent: vi.fn() }));
 
 async function renderLoaded() {
   const user = userEvent.setup();
@@ -78,5 +84,85 @@ describe("EventExplorer", () => {
     await user.type(screen.getByLabelText(/max price/i), "100");
 
     expect(screen.getByRole("alert")).toHaveTextContent(/minimum price/i);
+  });
+
+  describe("booking", () => {
+    async function renderBookable(seatsAvailable = 5) {
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ seatsAvailable }),
+      ]);
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter>
+          <EventExplorer />
+        </MemoryRouter>,
+      );
+      await screen.findByRole("article");
+      return user;
+    }
+
+    it("opens the booking dialog for the chosen event", async () => {
+      const user = await renderBookable();
+
+      await user.click(screen.getByRole("button", { name: "Book" }));
+
+      expect(screen.getByRole("dialog", { name: "Book tickets" })).toHaveTextContent(
+        "Rock Music Festival",
+      );
+    });
+
+    it("returns focus to the Book button when the dialog closes", async () => {
+      const user = await renderBookable();
+      const book = screen.getByRole("button", { name: "Book" });
+      await user.click(book);
+
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(book).toHaveFocus();
+    });
+
+    it("updates the seat counts after a booking without reloading the list", async () => {
+      const user = await renderBookable(5);
+      vi.mocked(bookEvent).mockResolvedValue(makeBooking());
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ seatsAvailable: 3 }),
+      ]);
+      await user.click(screen.getByRole("button", { name: "Book" }));
+
+      await user.click(screen.getByRole("button", { name: "Confirm booking" }));
+
+      expect(await screen.findByText("Booking confirmed")).toBeInTheDocument();
+      expect(await screen.findByText("3 seats available")).toBeInTheDocument();
+      expect(screen.queryByText(/loading events/i)).not.toBeInTheDocument();
+    });
+
+    it("refreshes the seats and the dialog after INSUFFICIENT_SEATS", async () => {
+      const user = await renderBookable(5);
+      vi.mocked(bookEvent).mockRejectedValue(
+        axiosErrorWithResponse(400, {
+          error: {
+            code: "INSUFFICIENT_SEATS",
+            message: "Not enough seats are available",
+          },
+        }),
+      );
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ seatsAvailable: 2 }),
+      ]);
+      await user.click(screen.getByRole("button", { name: "Book" }));
+      await user.clear(screen.getByLabelText("Number of tickets"));
+      await user.type(screen.getByLabelText("Number of tickets"), "5");
+
+      await user.click(screen.getByRole("button", { name: "Confirm booking" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Not enough seats are available",
+      );
+      expect(
+        await screen.findByText("Enter a whole number from 1 to 2."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("2 seats available")).toBeInTheDocument();
+    });
   });
 });
