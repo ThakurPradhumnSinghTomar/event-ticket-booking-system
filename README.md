@@ -35,6 +35,13 @@ requests there.
 
 Checks: `npm run test:run`, `npm run build`, `npm run lint`.
 
+### Explore Events (frontend)
+
+- The home page lists upcoming events and requires a login, as the API does.
+- Name, venue, category, date range and price range filters use
+  `GET /api/events/search`, debounced by 300 ms.
+- Dates cover whole days in the viewer's time zone. Prices are shown in rupees.
+
 ### Authentication (frontend)
 
 - The JWT is the only auth data kept in `localStorage` (`src/lib/token-storage.ts`).
