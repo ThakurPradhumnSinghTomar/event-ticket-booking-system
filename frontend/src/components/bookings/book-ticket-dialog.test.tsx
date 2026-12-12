@@ -252,4 +252,62 @@ describe("BookTicketDialog", () => {
       );
     });
   });
+
+  describe("when the event changes while the dialog is open", () => {
+    function rerenderWith(
+      view: ReturnType<typeof renderDialog>,
+      overrides: Partial<EventSummary>,
+    ) {
+      view.rerender(
+        <MemoryRouter>
+          <BookTicketDialog
+            event={makeEvent({ price: "499", seatsAvailable: 10, ...overrides })}
+            onClose={view.onClose}
+            onRefresh={view.onRefresh}
+          />
+        </MemoryRouter>,
+      );
+    }
+
+    it("re-checks the count against the new seat total", async () => {
+      const view = renderDialog();
+      await view.user.clear(tickets());
+      await view.user.type(tickets(), "5");
+
+      rerenderWith(view, { seatsAvailable: 3 });
+
+      expect(
+        screen.getByText("Enter a whole number from 1 to 3."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Confirm booking" }),
+      ).toBeDisabled();
+    });
+
+    it.each([
+      ["sold out", { seatsAvailable: 0 }, "No seats left to book"],
+      [
+        "cancelled",
+        { status: "CANCELLED" as const },
+        "This event was cancelled",
+      ],
+      [
+        "started",
+        { startsAt: "2020-01-01T10:00:00.000Z" },
+        "This event has already started",
+      ],
+    ])("explains when the event becomes %s", (_name, overrides, reason) => {
+      const view = renderDialog();
+
+      rerenderWith(view, overrides);
+
+      expect(screen.getByRole("dialog")).toHaveTextContent(reason);
+      expect(
+        screen.getByRole("button", { name: "Confirm booking" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByText(/Enter a whole number/),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
