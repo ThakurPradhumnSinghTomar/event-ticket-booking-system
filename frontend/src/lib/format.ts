@@ -32,3 +32,13 @@ export function formatEventDate(iso: string): string {
 export function formatCategory(category: EventCategory): string {
   return category.charAt(0) + category.slice(1).toLowerCase();
 }
+
+/**
+ * Multiplies a decimal price string by a whole quantity, in paise so that
+ * floating-point error cannot change the amount. Returns a decimal string.
+ */
+export function multiplyPrice(price: string, quantity: number): string {
+  const paise = Math.round(Number(price) * 100) * quantity;
+
+  return String(paise / 100);
+}
