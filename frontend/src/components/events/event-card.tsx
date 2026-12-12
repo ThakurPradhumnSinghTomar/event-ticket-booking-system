@@ -6,7 +6,10 @@ import {
   formatEventDate,
   formatPrice,
 } from "../../lib/format";
-import { getBookingBlock, type BookingBlock } from "../../lib/event-availability";
+import {
+  BOOKING_BLOCK_MESSAGES,
+  getBookingBlock,
+} from "../../lib/event-availability";
 import type { EventSummary } from "../../services/event.service";
 
 interface EventCardProps {
@@ -14,12 +17,6 @@ interface EventCardProps {
   /** Called when the user chooses to book tickets for this event. */
   onBook: (event: EventSummary) => void;
 }
-
-const BLOCK_REASONS: Record<BookingBlock, string> = {
-  CANCELLED: "This event was cancelled",
-  STARTED: "This event has already started",
-  SOLD_OUT: "No seats left to book",
-};
 
 function seatsLabel(seats: number) {
   if (seats === 0) {
@@ -97,7 +94,7 @@ export default function EventCard({ event, onBook }: EventCardProps) {
           id={reasonId}
           className="mt-2 text-center text-sm text-foreground-secondary"
         >
-          {BLOCK_REASONS[block]}
+          {BOOKING_BLOCK_MESSAGES[block]}
         </p>
       )}
     </article>

@@ -2,6 +2,13 @@ import type { EventSummary } from "../services/event.service";
 
 export type BookingBlock = "CANCELLED" | "STARTED" | "SOLD_OUT";
 
+/** Plain-language reasons for each block, shown next to disabled controls. */
+export const BOOKING_BLOCK_MESSAGES: Record<BookingBlock, string> = {
+  CANCELLED: "This event was cancelled",
+  STARTED: "This event has already started",
+  SOLD_OUT: "No seats left to book",
+};
+
 /** True once the event's start time has been reached. */
 export function hasStarted(startsAt: string, now = Date.now()): boolean {
   return new Date(startsAt).getTime() <= now;
