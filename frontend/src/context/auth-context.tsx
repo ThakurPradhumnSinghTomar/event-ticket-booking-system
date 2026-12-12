@@ -19,15 +19,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     () => tokenStorage.get() !== null,
   );
 
+  useEffect(() => tokenStorage.onExpire(() => setUser(null)), []);
+
   useEffect(() => {
-    if (tokenStorage.get() === null) {
+    const token = tokenStorage.get();
+
+    if (token === null) {
       return;
     }
 
+    let isStale = false;
+    // A login or logout while we were waiting makes this result outdated.
+    const isOutdated = () => isStale || tokenStorage.get() !== token;
+
     getCurrentUser()
-      .then(setUser)
-      .catch(() => tokenStorage.clear())
-      .finally(() => setIsLoading(false));
+      .then((restoredUser) => {
+        if (!isOutdated()) {
+          setUser(restoredUser);
+        }
+      })
+      // A rejected token is discarded by the API interceptor. Other failures,
+      // such as being offline, keep it so a later reload can try again.
+      .catch(() => {})
+      .finally(() => {
+        if (!isStale) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isStale = true;
+    };
   }, []);
 
   async function login(credentials: AuthCredentials) {
@@ -35,6 +57,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     tokenStorage.set(result.token);
     setUser(result.user);
+    setIsLoading(false);
   }
 
   async function register(credentials: AuthCredentials) {
@@ -44,6 +67,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   function logout() {
     tokenStorage.clear();
     setUser(null);
+    setIsLoading(false);
   }
 
   return (
