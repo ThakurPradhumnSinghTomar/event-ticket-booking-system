@@ -55,4 +55,21 @@ describe("ThemeProvider", () => {
 
     expect(screen.getByTestId("current-theme")).toHaveTextContent("light");
   });
+
+  it("updates the document theme attribute when the theme changes", async () => {
+  const user = userEvent.setup();
+
+  render(
+    <ThemeProvider>
+      <ThemeConsumer />
+    </ThemeProvider>,
+  );
+
+  expect(document.documentElement.dataset.theme).toBe("dark");
+
+  await user.click(screen.getByRole("button", { name: /toggle theme/i }));
+
+  expect(document.documentElement.dataset.theme).toBe("light");
+});
+
 });
