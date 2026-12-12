@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getApiErrorMessage, NETWORK_ERROR_MESSAGE } from "./api-error";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  NETWORK_ERROR_MESSAGE,
+} from "./api-error";
 import {
   axiosErrorWithResponse,
   axiosNetworkError,
@@ -71,4 +75,24 @@ describe("getApiErrorMessage", () => {
       expect(getApiErrorMessage(value, FALLBACK)).toBe(FALLBACK);
     },
   );
+});
+
+describe("getApiErrorCode", () => {
+  it("returns the backend error code from an Axios error", () => {
+    const error = axiosErrorWithResponse(400, {
+      error: { code: "INSUFFICIENT_SEATS", message: "Not enough seats" },
+    });
+
+    expect(getApiErrorCode(error)).toBe("INSUFFICIENT_SEATS");
+  });
+
+  it.each([
+    ["a network error", axiosNetworkError()],
+    ["a response without the backend shape", axiosErrorWithResponse(500, {})],
+    ["a non-string code", axiosErrorWithResponse(400, { error: { code: 7 } })],
+    ["a plain Error", new Error("boom")],
+    ["a non-error value", "boom"],
+  ])("returns undefined for %s", (_name, value) => {
+    expect(getApiErrorCode(value)).toBeUndefined();
+  });
 });
