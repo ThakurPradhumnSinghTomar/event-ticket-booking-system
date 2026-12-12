@@ -7,7 +7,8 @@ export function makeEvent(overrides: Partial<EventSummary> = {}): EventSummary {
     name: "Rock Music Festival",
     venue: "Indore Stadium",
     category: "CONCERT",
-    startsAt: "2027-06-15T13:00:00.000Z",
+    // Far in the future so "upcoming" tests do not expire.
+    startsAt: "2099-06-15T13:00:00.000Z",
     price: "499",
     seatsAvailable: 100,
     status: "ACTIVE",
