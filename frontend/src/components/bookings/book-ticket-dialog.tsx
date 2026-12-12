@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import Modal from "../ui/modal";
+import { useApiAction } from "../../hooks/use-api-action";
 import { formatPrice, multiplyPrice } from "../../lib/format";
+import { bookEvent, type Booking } from "../../services/booking.service";
 import type { EventSummary } from "../../services/event.service";
 
 interface BookTicketDialogProps {
@@ -18,8 +21,11 @@ const stepButtonClass =
 export default function BookTicketDialog({
   event,
   onClose,
+  onRefresh,
 }: BookTicketDialogProps) {
   const [value, setValue] = useState("1");
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const { run } = useApiAction(bookEvent, "Unable to book tickets.");
   const maxTickets = event.seatsAvailable;
 
   const count = Number(value);
@@ -33,6 +39,45 @@ export default function BookTicketDialog({
     const current = Number.isInteger(count) ? count : 1;
 
     setValue(String(Math.min(Math.max(current + change, 1), maxTickets)));
+  }
+
+  async function submit() {
+    const outcome = await run(event.id, count);
+
+    if (outcome.ok) {
+      setBooking(outcome.data);
+      onRefresh();
+    }
+  }
+
+  if (booking) {
+    return (
+      <Modal title="Book tickets" onClose={onClose}>
+        <p role="status" className="mt-2 font-semibold text-success">
+          Booking confirmed
+        </p>
+        <p className="mt-2 text-foreground-secondary">
+          {booking.tickets} {booking.tickets === 1 ? "ticket" : "tickets"} for{" "}
+          {event.name}. Total {formatPrice(booking.totalPrice)}.
+        </p>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Link
+            to="/my-bookings"
+            className="rounded-lg border border-border px-5 py-3 text-center text-sm font-semibold hover:bg-surface-hover"
+          >
+            View my bookings
+          </Link>
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+          >
+            Done
+          </button>
+        </div>
+      </Modal>
+    );
   }
 
   return (
@@ -106,6 +151,7 @@ export default function BookTicketDialog({
         <button
           type="button"
           disabled={!isValid}
+          onClick={submit}
           className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
         >
           Confirm booking
