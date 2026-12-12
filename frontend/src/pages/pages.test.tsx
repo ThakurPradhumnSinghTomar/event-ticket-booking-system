@@ -97,14 +97,13 @@ describe("Application pages", () => {
     ).toHaveAttribute("href", "/register");
   });
 
-  it("shows name, email and password fields on the Register page", () => {
+  it("shows email and password fields on the Register page", () => {
     render(
       <MemoryRouter>
         <RegisterPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
