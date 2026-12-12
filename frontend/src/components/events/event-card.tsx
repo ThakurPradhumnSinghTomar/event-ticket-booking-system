@@ -1,0 +1,69 @@
+import { useId } from "react";
+import { CalendarDays, MapPin } from "lucide-react";
+
+import {
+  formatCategory,
+  formatEventDate,
+  formatPrice,
+} from "../../lib/format";
+import type { EventSummary } from "../../services/event.service";
+
+interface EventCardProps {
+  event: EventSummary;
+}
+
+function seatsLabel(seats: number) {
+  if (seats === 0) {
+    return "Sold out";
+  }
+
+  return `${seats} ${seats === 1 ? "seat" : "seats"} available`;
+}
+
+export default function EventCard({ event }: EventCardProps) {
+  const titleId = useId();
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-accent"
+    >
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span className="rounded-full bg-surface-hover px-3 py-1 font-semibold text-accent">
+          {formatCategory(event.category)}
+        </span>
+        <span className="font-mono text-foreground-muted">{event.code}</span>
+      </div>
+
+      <h2 id={titleId} className="mt-4 text-xl font-semibold break-words">
+        {event.name}
+      </h2>
+
+      <div className="mt-3 space-y-2 text-sm text-foreground-secondary">
+        <p className="flex items-center gap-2">
+          <CalendarDays size={16} aria-hidden="true" />
+          <time dateTime={event.startsAt}>
+            {formatEventDate(event.startsAt)}
+          </time>
+        </p>
+        <p className="flex items-center gap-2">
+          <MapPin size={16} aria-hidden="true" />
+          {event.venue}
+        </p>
+      </div>
+
+      <div className="mt-auto flex items-end justify-between gap-3 pt-6">
+        <p className="text-lg font-semibold">{formatPrice(event.price)}</p>
+        <p
+          className={`text-sm ${
+            event.seatsAvailable === 0
+              ? "font-semibold text-danger"
+              : "text-foreground-secondary"
+          }`}
+        >
+          {seatsLabel(event.seatsAvailable)}
+        </p>
+      </div>
+    </article>
+  );
+}
