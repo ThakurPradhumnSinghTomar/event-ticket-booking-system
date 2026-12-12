@@ -54,3 +54,20 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
 
   return fallback;
 }
+
+/**
+ * The backend's machine-readable error code, such as `INSUFFICIENT_SEATS`.
+ * Undefined when the error did not come from a backend response.
+ */
+export function getApiErrorCode(error: unknown): string | undefined {
+  if (
+    isAxiosError(error) &&
+    isRecord(error.response?.data) &&
+    isRecord(error.response.data.error) &&
+    typeof error.response.data.error.code === "string"
+  ) {
+    return error.response.data.error.code;
+  }
+
+  return undefined;
+}
