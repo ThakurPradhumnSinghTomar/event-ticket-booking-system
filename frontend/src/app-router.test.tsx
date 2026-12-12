@@ -25,6 +25,11 @@ function renderAtRoute(route: string) {
   );
 }
 
+vi.mock("./services/event.service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./services/event.service")>()),
+  listEvents: vi.fn().mockResolvedValue([]),
+}));
+
 describe("AppRouter", () => {
   // /my-bookings and /admin are protected, so render these cases as an admin.
   beforeEach(() => {

@@ -11,7 +11,13 @@ import { AuthProvider } from "../context/auth-context";
 
 describe("Application pages", () => {
   it("renders the Explore page", () => {
-    render(<ExplorePage />);
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ExplorePage />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
     expect(
       screen.getByRole("heading", { name: /explore events/i }),
     ).toBeInTheDocument();
