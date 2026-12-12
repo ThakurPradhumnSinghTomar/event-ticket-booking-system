@@ -4,6 +4,10 @@ import { Link } from "react-router-dom";
 
 import Modal from "../ui/modal";
 import { useApiAction } from "../../hooks/use-api-action";
+import {
+  BOOKING_BLOCK_MESSAGES,
+  getBookingBlock,
+} from "../../lib/event-availability";
 import { formatPrice, multiplyPrice } from "../../lib/format";
 import { bookEvent, type Booking } from "../../services/booking.service";
 import type { EventSummary } from "../../services/event.service";
@@ -36,8 +40,12 @@ export default function BookTicketDialog({
   const { run, isRunning, error } = useApiAction(bookEvent, "Unable to book tickets.");
   const maxTickets = event.seatsAvailable;
 
+  // The event can change under an open dialog, for example after a refresh.
+  const block = getBookingBlock(event);
+
   const count = Number(value);
   const isValid =
+    block === null &&
     value.trim() !== "" &&
     Number.isInteger(count) &&
     count >= 1 &&
@@ -134,10 +142,16 @@ export default function BookTicketDialog({
             <Plus size={16} aria-hidden="true" />
           </button>
         </div>
-        {!isValid && (
+        {block ? (
           <p className="mt-2 text-sm text-danger">
-            Enter a whole number from 1 to {maxTickets}.
+            {BOOKING_BLOCK_MESSAGES[block]}
           </p>
+        ) : (
+          !isValid && (
+            <p className="mt-2 text-sm text-danger">
+              Enter a whole number from 1 to {maxTickets}.
+            </p>
+          )
         )}
       </div>
 
