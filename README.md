@@ -42,6 +42,32 @@ Checks: `npm run test:run`, `npm run build`, `npm run lint`.
   `GET /api/events/search`, debounced by 300 ms.
 - Dates cover whole days in the viewer's time zone. Prices are shown in rupees.
 
+### Bookings (frontend)
+
+- **Book:** each event card has a Book button. It is disabled, with the reason
+  shown, when the event is sold out, has started or was cancelled. The dialog
+  lets the user pick 1 to the seats available, shows the unit price and total,
+  and locks while the request runs so one click books once.
+- **Stale seats:** after a booking, or after a failure that means seats changed
+  (`INSUFFICIENT_SEATS`, `BOOKING_UNAVAILABLE`, `EVENT_NOT_BOOKABLE`,
+  `EVENT_NOT_FOUND`), the event list refreshes in place and the dialog follows
+  the new counts. A failed refresh keeps what is on screen.
+- **My Bookings:** `/my-bookings` shows each booking's event, date, venue,
+  tickets, total and status, with loading, empty and error states. Cancel
+  appears only on confirmed bookings for events that have not started, and asks
+  for confirmation first. After any cancel attempt the list refreshes, since the
+  booking may already have been cancelled.
+- **Cancelled events:** the backend does not change a booking when its event is
+  cancelled, so the UI shows "Event cancelled by organizer" from the event's
+  status instead of changing the booking's status.
+- **Sessions:** a 401 while booking or cancelling ends the session through the
+  shared Axios client; the dialog disappears with the signed-in view.
+- **Accessibility:** dialogs share `components/ui/modal.tsx`: labelled, focus
+  moves in and returns to the opener, Escape closes (not while a request runs)
+  and Tab stays inside.
+- Totals are computed in whole paise (`multiplyPrice`) to avoid floating-point
+  error; the backend's `totalPrice` is what the confirmation shows.
+
 ### Authentication (frontend)
 
 - The JWT is the only auth data kept in `localStorage` (`src/lib/token-storage.ts`).
