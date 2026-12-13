@@ -3,6 +3,7 @@ import { CalendarX } from "lucide-react";
 import CardSkeletonGrid from "../ui/card-skeleton-grid";
 import EmptyState from "../ui/empty-state";
 import EventCard, { type AdminEventActions } from "./event-card";
+import { staggerDelay } from "../../lib/motion";
 import type { EventSummary } from "../../services/event.service";
 
 interface EventListProps {
@@ -51,8 +52,12 @@ export default function EventList({
 
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {events.map((event) => (
-        <li key={event.id}>
+      {events.map((event, index) => (
+        <li
+          key={event.id}
+          className="anim-fade-up"
+          style={{ animationDelay: `${staggerDelay(index)}ms` }}
+        >
           <EventCard event={event} onBook={onBook} admin={admin} />
         </li>
       ))}

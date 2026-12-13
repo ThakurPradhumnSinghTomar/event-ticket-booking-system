@@ -7,6 +7,7 @@ import CardSkeletonGrid from "../components/ui/card-skeleton-grid";
 import BookingCard from "../components/bookings/booking-card";
 import CancelBookingDialog from "../components/bookings/cancel-booking-dialog";
 import { useMyBookings } from "../hooks/use-my-bookings";
+import { staggerDelay } from "../lib/motion";
 import type { BookingWithEvent } from "../services/booking.service";
 
 function BookingsContent() {
@@ -52,8 +53,12 @@ function BookingsContent() {
   return (
     <>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {bookings.map((booking) => (
-          <li key={booking.id}>
+        {bookings.map((booking, index) => (
+          <li
+            key={booking.id}
+            className="anim-fade-up"
+            style={{ animationDelay: `${staggerDelay(index)}ms` }}
+          >
             <BookingCard booking={booking} onCancel={setCancelTarget} />
           </li>
         ))}
