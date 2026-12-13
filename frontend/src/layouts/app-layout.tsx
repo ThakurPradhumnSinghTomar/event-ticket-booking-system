@@ -21,6 +21,12 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-foreground"
+      >
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-50 border-b border-border-subtle bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
           <NavLink to="/" className="flex items-center gap-2.5">
@@ -95,7 +101,11 @@ export default function AppLayout() {
         </nav>
       </header>
 
-      <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-5 py-8 sm:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-5 py-8 focus:outline-none sm:px-8"
+      >
         <Outlet />
       </main>
     </div>
