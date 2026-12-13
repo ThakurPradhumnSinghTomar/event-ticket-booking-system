@@ -6,6 +6,8 @@ export interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  /** True while the exit animation plays, just before removal. */
+  isLeaving?: boolean;
 }
 
 interface ToastViewportProps {
@@ -28,8 +30,8 @@ export default function ToastViewport({
             key={toast.id}
             role={isError ? "alert" : "status"}
             className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-surface-elevated px-4 py-3 text-sm shadow-lg ${
-              isError ? "border-danger" : "border-success"
-            }`}
+              toast.isLeaving ? "anim-toast-out" : "anim-toast-in"
+            } ${isError ? "border-danger" : "border-success"}`}
           >
             <Icon
               size={18}
