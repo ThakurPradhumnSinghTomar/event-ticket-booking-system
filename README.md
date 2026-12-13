@@ -23,10 +23,11 @@ cancel events and add seats.
 8. [Troubleshooting](#troubleshooting)
 9. [API reference](#api-reference)
 10. [Testing](#testing)
-11. [Frontend notes](#frontend-notes)
-12. [Known limitations](#known-limitations)
-13. [Git workflow and commit conventions](#git-workflow-and-commit-conventions)
-14. [My AI Usage](#my-ai-usage)
+11. [Deployment](#deployment)
+12. [Frontend notes](#frontend-notes)
+13. [Known limitations](#known-limitations)
+14. [Git workflow and commit conventions](#git-workflow-and-commit-conventions)
+15. [My AI Usage](#my-ai-usage)
 
 ---
 
@@ -268,7 +269,7 @@ Vite prints the address, normally **http://localhost:5173**.
 
 `.env.local` sets `VITE_API_URL=/api`. In development the browser calls `/api`
 on the Vite server, which forwards it to the backend on port 3000 (see
-`frontend/vite.config.ts`). That is why the backend needs no CORS setup. Keep
+`frontend/vite.config.ts`), so the browser makes no cross-origin request. Keep
 the backend running on port 3000, or change the proxy target in
 `vite.config.ts`.
 
@@ -413,6 +414,7 @@ instead of `.env`. The admin variables are not needed.
 | The home page shows no events | No upcoming events exist. Log in as the admin and create some. Past events are never listed. |
 | The Admin link is missing | You are not logged in as an admin. Run `npm run seed:admin` and log in with those credentials. |
 | Database connection errors | Check that the connection strings are the ones for the right Neon branch and that they include `sslmode=require`. Neon databases also pause when idle, so the first request after a pause can be slow. |
+| Migration errors such as "already exists" or drift on a database you set up earlier | The migration history was squashed into a single `init` migration. A database that already has the older migrations applied must be reset or recreated, for example by creating a fresh Neon branch. A new database needs nothing special. |
 | Backend tests wipe data | They empty the whole database in `.env.test`. Point it only at the `test` branch. |
 | Port 3000 or 5173 is already in use | Stop the other process, or change `PORT` (and the proxy target in `vite.config.ts`). |
 
@@ -592,6 +594,46 @@ build and ESLint both finish without errors.
 The files in `infra/` are tests that check the Docker images and the Compose
 file.
 
+## Deployment
+
+The repository deploys to [Vercel](https://vercel.com) as one project with two
+services, described in `vercel.json`:
+
+| Service | Folder | Public path |
+|---|---|---|
+| `backend` | `backend/` (Express) | `/api/*` |
+| `frontend` | `frontend/` (Vite) | everything else |
+
+Both services share one domain, so the browser calls `/api` on the same origin
+as the app and no cross-origin setup is needed. The backend's build command
+generates the Prisma client first, because that client is git-ignored.
+
+1. **Create a production database.** Use a new Neon branch (for example
+   `production`), separate from the dev and test branches.
+2. **Import the repository in Vercel** and keep the Services preset.
+3. **Set the environment variables** on the project:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Pooled connection string of the production branch |
+   | `DIRECT_URL` | Direct connection string of the production branch |
+   | `JWT_SECRET` | A new random string of at least 32 characters |
+   | `JWT_EXPIRES_IN` | For example `1d` |
+   | `VITE_API_URL` | `/api` |
+
+   Do not put `ADMIN_EMAIL` or `ADMIN_PASSWORD` on Vercel.
+4. **Run the migrations and create the admin from your own machine**, against
+   the production database. Put the production values, plus `ADMIN_EMAIL` and
+   `ADMIN_PASSWORD`, in a git-ignored `backend/.env.production`, then:
+
+   ```bash
+   cd backend
+   npx dotenv -e .env.production -- npx prisma migrate deploy --config prisma7.config.ts
+   npx dotenv -e .env.production -- npm run seed:admin
+   ```
+5. **Check it:** open `https://<your-domain>/api/health`. It should return
+   `{"status":"ok"}`.
+
 ## Frontend notes
 
 ### Explore Events
@@ -680,8 +722,12 @@ file.
 - **Cancelled events are not blocked in the API.** Updating one, adding seats to
   it, or cancelling it again is not rejected by the backend. The UI hides those
   actions for cancelled events.
-- **No CORS headers.** The API is meant to be reached on the same origin as the
-  app: through the Vite proxy in development and through nginx in Docker.
+- **CORS is limited to local development.** The API accepts cross-origin
+  requests only from `localhost` and `127.0.0.1` on ports 3000 and 5173. In
+  production the app is meant to be served from one origin: through the Vite
+  proxy in development, through nginx in Docker and through the shared Vercel
+  domain. Hosting the frontend on a different domain would mean adding that
+  origin in `backend/src/app.ts`.
 - **No rate limiting or security headers** (such as Helmet) on the API yet.
 - **Sample events are not seeded.** An admin creates them in the app.
 
