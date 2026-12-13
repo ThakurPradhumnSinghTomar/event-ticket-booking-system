@@ -1,4 +1,5 @@
 import Modal from "../ui/modal";
+import { useToast } from "../../context/use-toast";
 import { useApiAction } from "../../hooks/use-api-action";
 import { cancelEvent, type EventSummary } from "../../services/event.service";
 
@@ -14,12 +15,14 @@ export default function CancelEventDialog({
   onClose,
   onRefresh,
 }: CancelEventDialogProps) {
+  const { notify } = useToast();
   const { run } = useApiAction(cancelEvent, "Unable to cancel this event.");
 
   async function confirm() {
     const outcome = await run(event.id);
 
     if (outcome.ok) {
+      notify("Event cancelled.");
       onClose();
       onRefresh();
     }
