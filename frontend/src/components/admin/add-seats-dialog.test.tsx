@@ -142,6 +142,27 @@ describe("AddSeatsDialog", () => {
   });
 });
 
+describe("AddSeatsDialog validation message", () => {
+  it("is tied to the field it describes", async () => {
+    vi.resetAllMocks();
+    const user = userEvent.setup();
+    render(
+      <AddSeatsDialog
+        event={makeEvent({ seatsAvailable: 40 })}
+        onClose={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    await user.type(seats(), "0");
+
+    expect(seats()).toBeInvalid();
+    expect(seats()).toHaveAccessibleDescription(
+      "Enter a whole number of 1 or more.",
+    );
+  });
+});
+
 describe("AddSeatsDialog toast", () => {
   it("announces that the seats were added", async () => {
     vi.resetAllMocks();
