@@ -124,4 +124,16 @@ describe("AppLayout", () => {
     expect(skipLink).toHaveAttribute("href", "#main-content");
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
   });
+
+  it("gives the navigation and sign-in links press effects", () => {
+    renderLayout();
+
+    for (const link of [
+      ...screen.getAllByRole("link", { name: "Explore" }),
+      ...screen.getAllByRole("link", { name: "My Bookings" }),
+      screen.getByRole("link", { name: /sign in/i }),
+    ]) {
+      expect(link).toHaveClass("press");
+    }
+  });
 });

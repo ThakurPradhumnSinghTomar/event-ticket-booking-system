@@ -141,6 +141,9 @@ describe("BookTicketDialog", () => {
       expect(
         screen.getByRole("link", { name: "View my bookings" }),
       ).toHaveAttribute("href", "/my-bookings");
+      expect(
+        screen.getByRole("link", { name: "View my bookings" }),
+      ).toHaveClass("press");
       await user.click(done);
       expect(onClose).toHaveBeenCalledOnce();
     });

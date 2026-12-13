@@ -95,6 +95,9 @@ describe("MyBookingsPage", () => {
     expect(
       screen.getByRole("link", { name: "Explore events" }),
     ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Explore events" })).toHaveClass(
+      "press",
+    );
   });
 
   it("shows an icon in the empty bookings state", async () => {
