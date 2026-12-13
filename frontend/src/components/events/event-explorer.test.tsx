@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 import EventExplorer from "./event-explorer";
 import {
   addSeats,
+  cancelEvent,
   createEvent,
   listEvents,
   searchEvents,
@@ -309,6 +310,45 @@ describe("EventExplorer", () => {
       expect(
         await screen.findByText("125 seats available"),
       ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before cancelling an event, then shows it as cancelled", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+      vi.mocked(cancelEvent).mockResolvedValue(makeEvent());
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ status: "CANCELLED" }),
+      ]);
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Cancel event Rock Music Festival",
+        }),
+      );
+      expect(cancelEvent).not.toHaveBeenCalled();
+      const dialog = screen.getByRole("dialog", { name: "Cancel this event?" });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Yes, cancel event" }),
+      );
+
+      expect(cancelEvent).toHaveBeenCalledWith("event-1");
+      expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("leaves the event alone when the admin keeps it", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Cancel event Rock Music Festival",
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Keep event" }));
+
+      expect(cancelEvent).not.toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
