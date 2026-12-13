@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import EventExplorer from "./event-explorer";
 import {
+  addSeats,
   createEvent,
   listEvents,
   searchEvents,
@@ -281,6 +282,32 @@ describe("EventExplorer", () => {
       );
       expect(
         await screen.findByRole("article", { name: "Rock Fest Reloaded" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("adds seats from the card and shows the new seat count", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+      vi.mocked(addSeats).mockResolvedValue(makeEvent());
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ seatsAvailable: 125 }),
+      ]);
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Add seats to Rock Music Festival",
+        }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Add seats" });
+      await user.type(within(dialog).getByLabelText("Seats to add"), "25");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add seats" }),
+      );
+
+      expect(addSeats).toHaveBeenCalledWith("event-1", 25);
+      expect(
+        await screen.findByText("125 seats available"),
       ).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
