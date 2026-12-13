@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -31,9 +32,11 @@ export default function Modal({
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Read during the first render: a child's autoFocus runs before effects,
+  // so by then the focused element would already be inside the dialog.
+  const [previous] = useState(() => document.activeElement);
 
   useEffect(() => {
-    const previous = document.activeElement;
     const dialog = dialogRef.current;
     const previousOverflow = document.body.style.overflow;
 
@@ -51,7 +54,7 @@ export default function Modal({
         previous.focus();
       }
     };
-  }, []);
+  }, [previous]);
 
   useEffect(() => {
     function closeOnEscape(event: globalThis.KeyboardEvent) {
