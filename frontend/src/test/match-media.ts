@@ -3,8 +3,9 @@ import { vi } from "vitest";
 const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
 
 /**
- * jsdom has no matchMedia, which the app treats as "reduced motion". Call this
- * to pretend the user does (true) or does not (false) prefer reduced motion.
+ * Pretends the user does (true) or does not (false) prefer reduced motion.
+ * test/setup.ts calls this with true before every test so animations are
+ * instant; call it with false in tests that exercise them.
  */
 export function mockReducedMotion(reduce: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -19,11 +20,18 @@ export function mockReducedMotion(reduce: boolean) {
   });
 }
 
-/** Puts jsdom back to having no matchMedia. */
+/** Simulates a browser that has no matchMedia at all. */
+export function removeMatchMedia() {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: undefined,
+  });
+}
+
+/** Puts back the matchMedia that jsdom provides. */
 export function restoreMatchMedia() {
   if (original) {
     Object.defineProperty(window, "matchMedia", original);
-  } else {
-    delete (window as { matchMedia?: unknown }).matchMedia;
   }
 }

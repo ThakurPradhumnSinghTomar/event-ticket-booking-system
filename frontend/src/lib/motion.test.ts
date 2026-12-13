@@ -8,7 +8,11 @@ import {
   staggerDelay,
 } from "./motion";
 import motionCss from "../motion.css?raw";
-import { mockReducedMotion, restoreMatchMedia } from "../test/match-media";
+import {
+  mockReducedMotion,
+  removeMatchMedia,
+  restoreMatchMedia,
+} from "../test/match-media";
 
 describe("staggerDelay", () => {
   it("starts at zero and grows by one step per item", () => {
@@ -26,6 +30,8 @@ describe("prefersReducedMotion", () => {
   afterEach(restoreMatchMedia);
 
   it("assumes yes when the browser cannot say", () => {
+    removeMatchMedia();
+
     expect(prefersReducedMotion()).toBe(true);
   });
 
