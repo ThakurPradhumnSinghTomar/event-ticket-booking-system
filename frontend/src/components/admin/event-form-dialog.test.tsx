@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import EventFormDialog from "./event-form-dialog";
 import { createEvent } from "../../services/event.service";
+import { axiosErrorWithResponse } from "../../test/axios-error";
 import { makeEvent } from "../../test/event-factory";
 
 vi.mock("../../services/event.service", async (importOriginal) => ({
@@ -70,6 +71,112 @@ describe("EventFormDialog", () => {
       });
       expect(onClose).toHaveBeenCalledOnce();
       expect(onRefresh).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("when the server refuses", () => {
+    it("shows a duplicate code on the code field and keeps the dialog open", async () => {
+      vi.mocked(createEvent).mockRejectedValue(
+        axiosErrorWithResponse(409, {
+          error: {
+            code: "DUPLICATE_EVENT_CODE",
+            message: "An event with this code already exists",
+            details: [],
+          },
+        }),
+      );
+      const { user, onClose, onRefresh } = renderDialog();
+      await fillValidForm(user);
+
+      await user.click(submit());
+
+      expect(
+        await screen.findByText("An event with this code already exists"),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Event code")).toBeInvalid();
+      expect(screen.getByLabelText("Event code")).toHaveAccessibleDescription(
+        "An event with this code already exists",
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onRefresh).not.toHaveBeenCalled();
+    });
+
+    it("lets the admin fix the code and try again", async () => {
+      vi.mocked(createEvent)
+        .mockRejectedValueOnce(
+          axiosErrorWithResponse(409, {
+            error: {
+              code: "DUPLICATE_EVENT_CODE",
+              message: "An event with this code already exists",
+              details: [],
+            },
+          }),
+        )
+        .mockResolvedValueOnce(makeEvent());
+      const { user, onClose } = renderDialog();
+      await fillValidForm(user);
+      await user.click(submit());
+      await screen.findByText("An event with this code already exists");
+
+      await user.type(screen.getByLabelText("Event code"), "-2");
+
+      expect(
+        screen.queryByText("An event with this code already exists"),
+      ).not.toBeInTheDocument();
+      await user.click(submit());
+      expect(createEvent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ code: "EVT-JAZZ-2" }),
+      );
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("shows any other backend message in the dialog", async () => {
+      vi.mocked(createEvent).mockRejectedValue(
+        axiosErrorWithResponse(403, {
+          error: {
+            code: "FORBIDDEN",
+            message: "Admin access required",
+            details: [],
+          },
+        }),
+      );
+      const { user, onClose } = renderDialog();
+      await fillValidForm(user);
+
+      await user.click(submit());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Admin access required",
+      );
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("while saving", () => {
+    it("locks the form so one click cannot create two events", async () => {
+      let finish: (event: ReturnType<typeof makeEvent>) => void = () => {};
+      vi.mocked(createEvent).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { user, onClose } = renderDialog();
+      await fillValidForm(user);
+
+      await user.click(submit());
+
+      const saving = screen.getByRole("button", { name: "Creating..." });
+      expect(saving).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+      expect(screen.getByLabelText("Event code")).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(onClose).not.toHaveBeenCalled();
+      await user.click(saving);
+      expect(createEvent).toHaveBeenCalledOnce();
+
+      await act(async () => finish(makeEvent()));
+      expect(onClose).toHaveBeenCalledOnce();
     });
   });
 
