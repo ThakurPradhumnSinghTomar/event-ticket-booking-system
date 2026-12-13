@@ -53,3 +53,57 @@ export async function searchEvents(
 
   return response.data.events;
 }
+
+/** The fields an admin sets when creating or editing an event. */
+export interface EventInput {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  /** ISO 8601, UTC. */
+  startsAt: string;
+  /** Sent as a number; the API returns it as a decimal string. */
+  price: number;
+  seatsAvailable: number;
+}
+
+interface EventResponse {
+  event: EventSummary;
+}
+
+/** Admin only. Rejects a duplicate code with `DUPLICATE_EVENT_CODE`. */
+export async function createEvent(input: EventInput): Promise<EventSummary> {
+  const response = await api.post<EventResponse>("/events", input);
+
+  return response.data.event;
+}
+
+/** Admin only. The API expects every field, as when creating. */
+export async function updateEvent(
+  eventId: string,
+  input: EventInput,
+): Promise<EventSummary> {
+  const response = await api.put<EventResponse>(`/events/${eventId}`, input);
+
+  return response.data.event;
+}
+
+/** Admin only. Cancels the event; the API never deletes the row. */
+export async function cancelEvent(eventId: string): Promise<EventSummary> {
+  const response = await api.delete<EventResponse>(`/events/${eventId}`);
+
+  return response.data.event;
+}
+
+/** Admin only. Adds `seats` (a whole number of at least 1) to an event. */
+export async function addSeats(
+  eventId: string,
+  seats: number,
+): Promise<EventSummary> {
+  const response = await api.post<EventResponse>(
+    `/events/${eventId}/add-seats`,
+    { seats },
+  );
+
+  return response.data.event;
+}
