@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import Modal from "./modal";
+import { mockReducedMotion } from "../../test/match-media";
 
 function Harness({
   canClose = true,
@@ -90,5 +91,50 @@ describe("Modal", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+  });
+
+  describe("motion", () => {
+    beforeEach(() => {
+      mockReducedMotion(false);
+    });
+
+    afterEach(() => {
+      document.querySelectorAll("[data-exit-ghost]").forEach((el) => el.remove());
+    });
+
+    it("fades the backdrop in and pops the dialog in", async () => {
+      await openModal();
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveClass("anim-pop-in");
+      expect(dialog.parentElement).toHaveClass("anim-fade-in");
+    });
+
+    it("leaves a fading copy behind when it closes", async () => {
+      const user = await openModal();
+
+      await act(async () => {
+        await user.keyboard("{Escape}");
+      });
+
+      const ghost = document.querySelector("[data-exit-ghost]");
+      expect(ghost).toHaveTextContent("Confirm");
+      expect(ghost).toHaveClass("anim-fade-out");
+      expect(ghost?.querySelector('[role="dialog"]')).toHaveClass(
+        "anim-pop-out",
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("leaves no copy behind for reduced motion", async () => {
+      mockReducedMotion(true);
+      const user = await openModal();
+
+      await act(async () => {
+        await user.keyboard("{Escape}");
+      });
+
+      expect(document.querySelector("[data-exit-ghost]")).toBeNull();
+    });
   });
 });
