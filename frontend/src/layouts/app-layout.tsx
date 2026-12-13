@@ -10,14 +10,14 @@ export default function AppLayout() {
   const isAdmin = user?.role === "ADMIN";
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `press rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    `press rounded-lg px-3 py-2 text-sm font-medium transition ${
       isActive
         ? "bg-surface-hover text-foreground"
         : "text-foreground-secondary hover:bg-surface-hover hover:text-foreground"
     }`;
 
   const authClass =
-    "press rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground";
+    "press rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition hover:bg-surface-hover hover:text-foreground";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -74,7 +74,7 @@ export default function AppLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground-secondary transition hover:bg-surface-hover hover:text-foreground"
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
