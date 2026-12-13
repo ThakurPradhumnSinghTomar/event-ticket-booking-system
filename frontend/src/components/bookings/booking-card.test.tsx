@@ -108,4 +108,10 @@ describe("BookingCard", () => {
       expect(cancelButton()).not.toBeInTheDocument();
     });
   });
+
+  it("lifts on hover", () => {
+    render(<BookingCard booking={makeBooking()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole("article")).toHaveClass("lift");
+  });
 });

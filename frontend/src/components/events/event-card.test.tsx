@@ -141,4 +141,12 @@ describe("EventCard", () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it("lifts on hover without a transition that would override the lift", () => {
+    render(<EventCard event={makeEvent()} onBook={vi.fn()} />);
+
+    const card = screen.getByRole("article");
+    expect(card).toHaveClass("lift");
+    expect(card).not.toHaveClass("transition-colors");
+  });
 });
