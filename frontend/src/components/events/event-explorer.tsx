@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import EventFormDialog from "../admin/event-form-dialog";
 import BookTicketDialog from "../bookings/book-ticket-dialog";
 import EventFilters from "./event-filters";
 import EventList from "./event-list";
@@ -7,11 +8,17 @@ import { useEventFilters } from "../../hooks/use-event-filters";
 import { useEvents } from "../../hooks/use-events";
 import type { EventSummary } from "../../services/event.service";
 
-export default function EventExplorer() {
+interface EventExplorerProps {
+  /** Shows the tools for creating and managing events. */
+  isAdmin?: boolean;
+}
+
+export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
   const { filters, ...form } = useEventFilters();
   const { events, isLoading, error, retry, refresh } = useEvents(filters);
   const isFiltered = Object.keys(filters).length > 0;
   const [bookingEvent, setBookingEvent] = useState<EventSummary | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   // Show the freshest copy of the event, so seat counts in the dialog follow
   // each refresh. Fall back to what was clicked if it left the list.
@@ -20,6 +27,17 @@ export default function EventExplorer() {
 
   return (
     <>
+      {isAdmin && (
+        <div className="mb-6 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsCreating(true)}
+            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+          >
+            Create event
+          </button>
+        </div>
+      )}
       <EventFilters {...form} />
       <EventList
         events={events}
@@ -33,6 +51,12 @@ export default function EventExplorer() {
         onRetry={retry}
         onBook={setBookingEvent}
       />
+      {isCreating && (
+        <EventFormDialog
+          onClose={() => setIsCreating(false)}
+          onRefresh={refresh}
+        />
+      )}
       {dialogEvent && (
         <BookTicketDialog
           event={dialogEvent}
