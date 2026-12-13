@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import Modal from "../ui/modal";
 import { useApiAction } from "../../hooks/use-api-action";
@@ -16,8 +16,55 @@ interface EventFormDialogProps {
   onRefresh: () => void;
 }
 
+type FieldName =
+  | "code"
+  | "name"
+  | "venue"
+  | "startsAt"
+  | "price"
+  | "seats";
+type FieldErrors = Partial<Record<FieldName, string>>;
+
 const fieldClass =
   "mt-2 h-11 w-full rounded-lg border border-border bg-surface px-3";
+
+interface FieldProps {
+  label: string;
+  error?: string;
+  children: (props: {
+    id: string;
+    "aria-invalid": boolean;
+    "aria-describedby": string | undefined;
+  }) => ReactNode;
+}
+
+/** A labelled control with its error message tied to it for screen readers. */
+function Field({ label, error, children }: FieldProps) {
+  const id = useId();
+  const errorId = `${id}-error`;
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      {children({
+        id,
+        "aria-invalid": Boolean(error),
+        "aria-describedby": error ? errorId : undefined,
+      })}
+      {error && (
+        <p id={errorId} className="mt-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function isWholeNumber(value: string) {
+  return value.trim() !== "" && Number.isInteger(Number(value));
+}
 
 export default function EventFormDialog({
   onClose,
@@ -30,9 +77,46 @@ export default function EventFormDialog({
   const [startsAt, setStartsAt] = useState("");
   const [price, setPrice] = useState("");
   const [seats, setSeats] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const { run } = useApiAction(createEvent, "Unable to save this event.");
 
+  /** Updates a field and drops its message, so it never outlives the fix. */
+  function edit(field: FieldName, setValue: (value: string) => void) {
+    return (value: string) => {
+      setValue(value);
+      setErrors((current) => ({ ...current, [field]: undefined }));
+    };
+  }
+
+  function validate(): FieldErrors {
+    const found: FieldErrors = {};
+    const priceNumber = Number(price);
+
+    if (code.trim() === "") found.code = "Enter an event code.";
+    if (name.trim() === "") found.name = "Enter an event name.";
+    if (venue.trim() === "") found.venue = "Enter a venue.";
+    if (Number.isNaN(new Date(startsAt).getTime())) {
+      found.startsAt = "Choose a date and time.";
+    }
+    if (price.trim() === "" || !Number.isFinite(priceNumber) || priceNumber < 0) {
+      found.price = "Enter a price of 0 or more.";
+    }
+    if (!isWholeNumber(seats) || Number(seats) < 0) {
+      found.seats = "Enter a whole number of seats, 0 or more.";
+    }
+
+    return found;
+  }
+
   async function submit() {
+    const found = validate();
+
+    setErrors(found);
+
+    if (Object.values(found).some(Boolean)) {
+      return;
+    }
+
     const input: EventInput = {
       code: code.trim(),
       name: name.trim(),
@@ -54,107 +138,99 @@ export default function EventFormDialog({
   return (
     <Modal title="Create event" onClose={onClose}>
       <form
+        noValidate
         className="mt-4 space-y-4"
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
           void submit();
         }}
       >
-        <div>
-          <label htmlFor="event-code" className="block text-sm font-medium">
-            Event code
-          </label>
-          <input
-            id="event-code"
-            autoFocus
-            value={code}
-            onChange={(changeEvent) => setCode(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="event-name" className="block text-sm font-medium">
-            Event name
-          </label>
-          <input
-            id="event-name"
-            value={name}
-            onChange={(changeEvent) => setName(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="event-venue" className="block text-sm font-medium">
-            Venue
-          </label>
-          <input
-            id="event-venue"
-            value={venue}
-            onChange={(changeEvent) => setVenue(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="event-category" className="block text-sm font-medium">
-            Category
-          </label>
-          <select
-            id="event-category"
-            value={category}
-            onChange={(changeEvent) =>
-              setCategory(changeEvent.target.value as EventCategory)
-            }
-            className={fieldClass}
-          >
-            {EVENT_CATEGORIES.map((option) => (
-              <option key={option} value={option}>
-                {formatCategory(option)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="event-starts-at" className="block text-sm font-medium">
-            Date and time
-          </label>
-          <input
-            id="event-starts-at"
-            type="datetime-local"
-            value={startsAt}
-            onChange={(changeEvent) => setStartsAt(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="event-price" className="block text-sm font-medium">
-            Ticket price (₹)
-          </label>
-          <input
-            id="event-price"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            value={price}
-            onChange={(changeEvent) => setPrice(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="event-seats" className="block text-sm font-medium">
-            Seats available
-          </label>
-          <input
-            id="event-seats"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={1}
-            value={seats}
-            onChange={(changeEvent) => setSeats(changeEvent.target.value)}
-            className={fieldClass}
-          />
-        </div>
+        <Field label="Event code" error={errors.code}>
+          {(props) => (
+            <input
+              {...props}
+              autoFocus
+              value={code}
+              onChange={(e) => edit("code", setCode)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field label="Event name" error={errors.name}>
+          {(props) => (
+            <input
+              {...props}
+              value={name}
+              onChange={(e) => edit("name", setName)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field label="Venue" error={errors.venue}>
+          {(props) => (
+            <input
+              {...props}
+              value={venue}
+              onChange={(e) => edit("venue", setVenue)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field label="Category">
+          {(props) => (
+            <select
+              {...props}
+              value={category}
+              onChange={(e) => setCategory(e.target.value as EventCategory)}
+              className={fieldClass}
+            >
+              {EVENT_CATEGORIES.map((option) => (
+                <option key={option} value={option}>
+                  {formatCategory(option)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Date and time" error={errors.startsAt}>
+          {(props) => (
+            <input
+              {...props}
+              type="datetime-local"
+              value={startsAt}
+              onChange={(e) => edit("startsAt", setStartsAt)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field label="Ticket price (₹)" error={errors.price}>
+          {(props) => (
+            <input
+              {...props}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              value={price}
+              onChange={(e) => edit("price", setPrice)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field label="Seats available" error={errors.seats}>
+          {(props) => (
+            <input
+              {...props}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={1}
+              value={seats}
+              onChange={(e) => edit("seats", setSeats)(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
 
         <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
           <button
