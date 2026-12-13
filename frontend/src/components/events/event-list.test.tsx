@@ -70,4 +70,16 @@ describe("EventList", () => {
 
     expect(onBook).toHaveBeenCalledExactlyOnceWith(events[1]);
   });
+
+  it("shows an icon with the empty message", () => {
+    const { container } = render(
+      <EventList {...props} emptyMessage="No events yet." />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("No events yet.");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
 });
