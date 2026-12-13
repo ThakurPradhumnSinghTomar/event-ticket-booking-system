@@ -45,7 +45,7 @@ export default function EventCard({ event, onBook, admin }: EventCardProps) {
   return (
     <article
       aria-labelledby={titleId}
-      className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-accent"
+      className="lift flex h-full flex-col rounded-2xl border border-border bg-surface p-6 hover:border-accent"
     >
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="flex flex-wrap items-center gap-2">

@@ -22,7 +22,7 @@ export default function BookingCard({ booking, onCancel }: BookingCardProps) {
   return (
     <article
       aria-labelledby={titleId}
-      className="rounded-2xl border border-border bg-surface p-6"
+      className="lift rounded-2xl border border-border bg-surface p-6 hover:border-accent"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 id={titleId} className="text-xl font-semibold break-words">
