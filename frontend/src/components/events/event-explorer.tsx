@@ -19,6 +19,7 @@ export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
   const isFiltered = Object.keys(filters).length > 0;
   const [bookingEvent, setBookingEvent] = useState<EventSummary | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<EventSummary | null>(null);
 
   // Show the freshest copy of the event, so seat counts in the dialog follow
   // each refresh. Fall back to what was clicked if it left the list.
@@ -50,10 +51,26 @@ export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
         }
         onRetry={retry}
         onBook={setBookingEvent}
+        admin={
+          isAdmin
+            ? {
+                onEdit: setEditingEvent,
+                onAddSeats: () => {},
+                onCancelEvent: () => {},
+              }
+            : undefined
+        }
       />
       {isCreating && (
         <EventFormDialog
           onClose={() => setIsCreating(false)}
+          onRefresh={refresh}
+        />
+      )}
+      {editingEvent && (
+        <EventFormDialog
+          event={editingEvent}
+          onClose={() => setEditingEvent(null)}
           onRefresh={refresh}
         />
       )}
