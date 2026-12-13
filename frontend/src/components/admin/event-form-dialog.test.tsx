@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import EventFormDialog from "./event-form-dialog";
-import { createEvent } from "../../services/event.service";
+import {
+  createEvent,
+  updateEvent,
+  type EventSummary,
+} from "../../services/event.service";
 import { axiosErrorWithResponse } from "../../test/axios-error";
 import { makeEvent } from "../../test/event-factory";
 
@@ -15,10 +19,12 @@ vi.mock("../../services/event.service", async (importOriginal) => ({
 
 type User = ReturnType<typeof userEvent.setup>;
 
-function renderDialog() {
+function renderDialog(event?: EventSummary) {
   const onClose = vi.fn();
   const onRefresh = vi.fn();
-  render(<EventFormDialog onClose={onClose} onRefresh={onRefresh} />);
+  render(
+    <EventFormDialog event={event} onClose={onClose} onRefresh={onRefresh} />,
+  );
 
   return { onClose, onRefresh, user: userEvent.setup() };
 }
@@ -243,6 +249,96 @@ describe("EventFormDialog", () => {
       await user.type(screen.getByLabelText("Venue"), "Blue Hall");
 
       expect(screen.queryByText("Enter a venue.")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("editing an event", () => {
+    // Built from local parts so the expected field value does not depend on
+    // the time zone the tests run in.
+    const existing = makeEvent({
+      id: "event-9",
+      code: "EVT-OLD",
+      name: "Old Name",
+      venue: "Old Venue",
+      category: "SPORTS",
+      startsAt: new Date(2099, 5, 15, 18, 30).toISOString(),
+      price: "499.50",
+      seatsAvailable: 40,
+    });
+
+    it("opens with the event's current details", () => {
+      renderDialog(existing);
+
+      expect(
+        screen.getByRole("dialog", { name: "Edit event" }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Event code")).toHaveValue("EVT-OLD");
+      expect(screen.getByLabelText("Event name")).toHaveValue("Old Name");
+      expect(screen.getByLabelText("Venue")).toHaveValue("Old Venue");
+      expect(screen.getByLabelText("Category")).toHaveValue("SPORTS");
+      expect(screen.getByLabelText("Date and time")).toHaveValue(
+        "2099-06-15T18:30",
+      );
+      expect(screen.getByLabelText("Ticket price (₹)")).toHaveValue(499.5);
+      expect(screen.getByLabelText("Seats available")).toHaveValue(40);
+    });
+
+    it("saves the changes to that event, then closes and refreshes", async () => {
+      vi.mocked(updateEvent).mockResolvedValue(existing);
+      const { user, onClose, onRefresh } = renderDialog(existing);
+      const name = screen.getByLabelText("Event name");
+      await user.clear(name);
+      await user.type(name, "New Name");
+
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+      expect(createEvent).not.toHaveBeenCalled();
+      expect(updateEvent).toHaveBeenCalledOnce();
+      expect(updateEvent).toHaveBeenCalledWith("event-9", {
+        code: "EVT-OLD",
+        name: "New Name",
+        venue: "Old Venue",
+        category: "SPORTS",
+        startsAt: existing.startsAt,
+        price: 499.5,
+        seatsAvailable: 40,
+      });
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("reports a duplicate code on the code field", async () => {
+      vi.mocked(updateEvent).mockRejectedValue(
+        axiosErrorWithResponse(409, {
+          error: {
+            code: "DUPLICATE_EVENT_CODE",
+            message: "An event with this code already exists",
+            details: [],
+          },
+        }),
+      );
+      const { user } = renderDialog(existing);
+
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+      expect(await screen.findByLabelText("Event code")).toBeInvalid();
+    });
+
+    it("refreshes the list when the event no longer exists", async () => {
+      vi.mocked(updateEvent).mockRejectedValue(
+        axiosErrorWithResponse(404, {
+          error: { code: "EVENT_NOT_FOUND", message: "Event not found", details: [] },
+        }),
+      );
+      const { user, onClose, onRefresh } = renderDialog(existing);
+
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Event not found",
+      );
+      expect(onRefresh).toHaveBeenCalledOnce();
+      expect(onClose).not.toHaveBeenCalled();
     });
   });
 });
