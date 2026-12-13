@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import EmptyState from "../components/ui/empty-state";
 import CardSkeletonGrid from "../components/ui/card-skeleton-grid";
 import BookingCard from "../components/bookings/booking-card";
 import CancelBookingDialog from "../components/bookings/cancel-booking-dialog";
@@ -36,15 +38,14 @@ function BookingsContent() {
 
   if (bookings.length === 0) {
     return (
-      <div className="py-16 text-center">
-        <p className="text-foreground-secondary">You have no bookings yet.</p>
+      <EmptyState icon={Ticket} message="You have no bookings yet.">
         <Link
           to="/"
           className="mt-5 inline-block rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
         >
           Explore events
         </Link>
-      </div>
+      </EmptyState>
     );
   }
 
