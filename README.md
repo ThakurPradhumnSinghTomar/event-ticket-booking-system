@@ -68,6 +68,26 @@ Checks: `npm run test:run`, `npm run build`, `npm run lint`.
 - Totals are computed in whole paise (`multiplyPrice`) to avoid floating-point
   error; the backend's `totalPrice` is what the confirmation shows.
 
+### Admin (frontend)
+
+- **Where:** admins see the tools on the Explore page and on `/admin` ("Event
+  Management"), which reuses the same event list. The navbar shows the Admin
+  link to admins only. Regular users get no admin controls and the route shows
+  Access Denied. This is for navigation only; the backend enforces access.
+- **Create and edit:** one form dialog (`components/admin/event-form-dialog.tsx`)
+  with code, name, venue, category, date and time, price in rupees and seats.
+  It validates before sending, shows a duplicate code (`DUPLICATE_EVENT_CODE`)
+  on the code field, and locks while saving. Editing sends every field, as the
+  API expects. The date is entered in local time and sent as UTC.
+- **Add seats:** a dialog that accepts only whole numbers of 1 or more and shows
+  the seat count after adding.
+- **Cancel event:** asks for confirmation first. The API does not report how
+  many bookings an event has, so the dialog describes the effect without a
+  count: existing bookings are not changed, and ticket holders see "Event
+  cancelled by organizer" on My Bookings.
+- Cancelled events show a "Cancelled" badge and no admin actions.
+- After each change the list refreshes in place.
+
 ### Authentication (frontend)
 
 - The JWT is the only auth data kept in `localStorage` (`src/lib/token-storage.ts`).
