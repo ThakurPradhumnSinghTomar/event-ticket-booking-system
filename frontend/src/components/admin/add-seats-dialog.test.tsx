@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { ToastProvider } from "../../context/toast-context";
+
 import AddSeatsDialog from "./add-seats-dialog";
 import { addSeats } from "../../services/event.service";
 import { axiosErrorWithResponse } from "../../test/axios-error";
@@ -137,5 +139,29 @@ describe("AddSeatsDialog", () => {
 
       expect(onRefresh).toHaveBeenCalledOnce();
     });
+  });
+});
+
+describe("AddSeatsDialog toast", () => {
+  it("announces that the seats were added", async () => {
+    vi.resetAllMocks();
+    vi.mocked(addSeats).mockResolvedValue(makeEvent());
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <AddSeatsDialog
+          event={makeEvent({ seatsAvailable: 40 })}
+          onClose={vi.fn()}
+          onRefresh={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    await user.type(seats(), "5");
+    await user.click(submit());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Seats added.",
+    );
   });
 });
