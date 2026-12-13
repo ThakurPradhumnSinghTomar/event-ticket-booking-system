@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import Modal from "../ui/modal";
+import { useToast } from "../../context/use-toast";
 import { useApiAction } from "../../hooks/use-api-action";
 import {
   cancelBooking,
@@ -28,6 +29,7 @@ export default function CancelBookingDialog({
   onRefresh,
 }: CancelBookingDialogProps) {
   const [isFinalFailure, setIsFinalFailure] = useState(false);
+  const { notify } = useToast();
   const { run, isRunning, error } = useApiAction(
     cancelBooking,
     "Unable to cancel this booking.",
@@ -37,6 +39,7 @@ export default function CancelBookingDialog({
     const outcome = await run(booking.id);
 
     if (outcome.ok) {
+      notify("Booking cancelled.");
       onClose();
       onRefresh();
       return;
