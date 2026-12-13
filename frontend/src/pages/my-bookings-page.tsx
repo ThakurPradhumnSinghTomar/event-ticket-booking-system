@@ -42,7 +42,7 @@ function BookingsContent() {
       <EmptyState icon={Ticket} message="You have no bookings yet.">
         <Link
           to="/"
-          className="mt-5 inline-block rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+          className="press mt-5 inline-block rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
         >
           Explore events
         </Link>

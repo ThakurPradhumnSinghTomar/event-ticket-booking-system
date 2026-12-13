@@ -10,14 +10,14 @@ export default function AppLayout() {
   const isAdmin = user?.role === "ADMIN";
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    `press rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
       isActive
         ? "bg-surface-hover text-foreground"
         : "text-foreground-secondary hover:bg-surface-hover hover:text-foreground"
     }`;
 
   const authClass =
-    "rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground";
+    "press rounded-lg px-3 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground";
 
   return (
     <div className="min-h-screen bg-background text-foreground">

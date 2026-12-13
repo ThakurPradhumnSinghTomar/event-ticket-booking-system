@@ -84,7 +84,7 @@ export default function BookTicketDialog({
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
             to="/my-bookings"
-            className="rounded-lg border border-border px-5 py-3 text-center text-sm font-semibold hover:bg-surface-hover"
+            className="press rounded-lg border border-border px-5 py-3 text-center text-sm font-semibold hover:bg-surface-hover"
           >
             View my bookings
           </Link>
