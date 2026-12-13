@@ -91,4 +91,54 @@ describe("EventCard", () => {
     expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Book" })).not.toHaveAccessibleDescription();
   });
+
+  describe("admin controls", () => {
+    const adminActions = () => ({
+      onEdit: vi.fn(),
+      onAddSeats: vi.fn(),
+      onCancelEvent: vi.fn(),
+    });
+
+    it("are hidden unless admin actions are provided", () => {
+      render(<EventCard event={makeEvent()} onBook={vi.fn()} />);
+
+      for (const name of [/^edit/i, /add seats/i, /cancel event/i]) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+    });
+
+    it("offer edit, add seats and cancel event for the event", async () => {
+      const actions = adminActions();
+      const event = makeEvent();
+      render(<EventCard event={event} onBook={vi.fn()} admin={actions} />);
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Edit Rock Music Festival" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Add seats to Rock Music Festival" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Cancel event Rock Music Festival" }),
+      );
+
+      expect(actions.onEdit).toHaveBeenCalledExactlyOnceWith(event);
+      expect(actions.onAddSeats).toHaveBeenCalledExactlyOnceWith(event);
+      expect(actions.onCancelEvent).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
+    it("are hidden for an event that is already cancelled", () => {
+      render(
+        <EventCard
+          event={makeEvent({ status: "CANCELLED" })}
+          onBook={vi.fn()}
+          admin={adminActions()}
+        />,
+      );
+
+      expect(
+        screen.queryByRole("button", { name: /^edit/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
