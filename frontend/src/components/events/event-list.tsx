@@ -1,3 +1,4 @@
+import CardSkeletonGrid from "../ui/card-skeleton-grid";
 import EventCard, { type AdminEventActions } from "./event-card";
 import type { EventSummary } from "../../services/event.service";
 
@@ -23,11 +24,7 @@ export default function EventList({
   admin,
 }: EventListProps) {
   if (isLoading) {
-    return (
-      <p role="status" className={messageClass}>
-        Loading events...
-      </p>
-    );
+    return <CardSkeletonGrid label="Loading events..." />;
   }
 
   if (error) {
