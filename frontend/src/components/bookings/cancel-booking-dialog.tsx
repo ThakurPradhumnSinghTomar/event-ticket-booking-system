@@ -17,7 +17,7 @@ export default function CancelBookingDialog({
   onClose,
   onRefresh,
 }: CancelBookingDialogProps) {
-  const { run } = useApiAction(cancelBooking, "Unable to cancel this booking.");
+  const { run, isRunning } = useApiAction(cancelBooking, "Unable to cancel this booking.");
 
   async function confirm() {
     const outcome = await run(booking.id);
@@ -29,7 +29,11 @@ export default function CancelBookingDialog({
   }
 
   return (
-    <Modal title="Cancel this booking?" onClose={onClose}>
+    <Modal
+      title="Cancel this booking?"
+      onClose={onClose}
+      canClose={!isRunning}
+    >
       <p className="mt-2 font-medium break-words">{booking.event.name}</p>
       <p className="mt-1 text-sm text-foreground-secondary">
         {booking.tickets} {booking.tickets === 1 ? "ticket" : "tickets"}. The
@@ -40,17 +44,19 @@ export default function CancelBookingDialog({
         <button
           type="button"
           autoFocus
+          disabled={isRunning}
           onClick={onClose}
-          className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover"
+          className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Keep booking
         </button>
         <button
           type="button"
+          disabled={isRunning}
           onClick={confirm}
-          className="rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90"
+          className="rounded-lg bg-danger px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Yes, cancel booking
+          {isRunning ? "Cancelling..." : "Yes, cancel booking"}
         </button>
       </div>
     </Modal>
