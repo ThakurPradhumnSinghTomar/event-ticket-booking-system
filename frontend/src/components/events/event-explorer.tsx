@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import AddSeatsDialog from "../admin/add-seats-dialog";
 import EventFormDialog from "../admin/event-form-dialog";
 import BookTicketDialog from "../bookings/book-ticket-dialog";
 import EventFilters from "./event-filters";
@@ -20,11 +21,15 @@ export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
   const [bookingEvent, setBookingEvent] = useState<EventSummary | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventSummary | null>(null);
+  const [seatsEvent, setSeatsEvent] = useState<EventSummary | null>(null);
 
   // Show the freshest copy of the event, so seat counts in the dialog follow
   // each refresh. Fall back to what was clicked if it left the list.
   const dialogEvent =
     events.find((event) => event.id === bookingEvent?.id) ?? bookingEvent;
+
+  const seatsDialogEvent =
+    events.find((event) => event.id === seatsEvent?.id) ?? seatsEvent;
 
   return (
     <>
@@ -55,7 +60,7 @@ export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
           isAdmin
             ? {
                 onEdit: setEditingEvent,
-                onAddSeats: () => {},
+                onAddSeats: setSeatsEvent,
                 onCancelEvent: () => {},
               }
             : undefined
@@ -71,6 +76,13 @@ export default function EventExplorer({ isAdmin = false }: EventExplorerProps) {
         <EventFormDialog
           event={editingEvent}
           onClose={() => setEditingEvent(null)}
+          onRefresh={refresh}
+        />
+      )}
+      {seatsDialogEvent && (
+        <AddSeatsDialog
+          event={seatsDialogEvent}
+          onClose={() => setSeatsEvent(null)}
           onRefresh={refresh}
         />
       )}
