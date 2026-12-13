@@ -1,4 +1,4 @@
-import EventCard from "./event-card";
+import EventCard, { type AdminEventActions } from "./event-card";
 import type { EventSummary } from "../../services/event.service";
 
 interface EventListProps {
@@ -8,6 +8,7 @@ interface EventListProps {
   emptyMessage: string;
   onRetry: () => void;
   onBook: (event: EventSummary) => void;
+  admin?: AdminEventActions;
 }
 
 const messageClass = "py-16 text-center text-foreground-secondary";
@@ -19,6 +20,7 @@ export default function EventList({
   emptyMessage,
   onRetry,
   onBook,
+  admin,
 }: EventListProps) {
   if (isLoading) {
     return (
@@ -57,7 +59,7 @@ export default function EventList({
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event) => (
         <li key={event.id}>
-          <EventCard event={event} onBook={onBook} />
+          <EventCard event={event} onBook={onBook} admin={admin} />
         </li>
       ))}
     </ul>

@@ -12,11 +12,22 @@ import {
 } from "../../lib/event-availability";
 import type { EventSummary } from "../../services/event.service";
 
+/** Handlers for the admin-only controls; omit them for everyone else. */
+export interface AdminEventActions {
+  onEdit: (event: EventSummary) => void;
+  onAddSeats: (event: EventSummary) => void;
+  onCancelEvent: (event: EventSummary) => void;
+}
+
 interface EventCardProps {
   event: EventSummary;
   /** Called when the user chooses to book tickets for this event. */
   onBook: (event: EventSummary) => void;
+  admin?: AdminEventActions;
 }
+
+const adminButtonClass =
+  "rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-surface-hover";
 
 function seatsLabel(seats: number) {
   if (seats === 0) {
@@ -26,7 +37,7 @@ function seatsLabel(seats: number) {
   return `${seats} ${seats === 1 ? "seat" : "seats"} available`;
 }
 
-export default function EventCard({ event, onBook }: EventCardProps) {
+export default function EventCard({ event, onBook, admin }: EventCardProps) {
   const titleId = useId();
   const reasonId = useId();
   const block = getBookingBlock(event);
@@ -96,6 +107,39 @@ export default function EventCard({ event, onBook }: EventCardProps) {
         >
           {BOOKING_BLOCK_MESSAGES[block]}
         </p>
+      )}
+
+      {admin && event.status === "ACTIVE" && (
+        <div
+          role="group"
+          aria-label={`Admin actions for ${event.name}`}
+          className="mt-4 flex flex-wrap gap-2 border-t border-border-subtle pt-4"
+        >
+          <button
+            type="button"
+            aria-label={`Edit ${event.name}`}
+            onClick={() => admin.onEdit(event)}
+            className={adminButtonClass}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            aria-label={`Add seats to ${event.name}`}
+            onClick={() => admin.onAddSeats(event)}
+            className={adminButtonClass}
+          >
+            Add seats
+          </button>
+          <button
+            type="button"
+            aria-label={`Cancel event ${event.name}`}
+            onClick={() => admin.onCancelEvent(event)}
+            className={`${adminButtonClass} text-danger`}
+          >
+            Cancel event
+          </button>
+        </div>
       )}
     </article>
   );
