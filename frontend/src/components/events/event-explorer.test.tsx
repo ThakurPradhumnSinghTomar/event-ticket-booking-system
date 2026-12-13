@@ -120,9 +120,9 @@ describe("EventExplorer", () => {
 
       await user.click(screen.getByRole("button", { name: "Book" }));
 
-      expect(screen.getByRole("dialog", { name: "Book tickets" })).toHaveTextContent(
-        "Rock Music Festival",
-      );
+      expect(
+        screen.getByRole("dialog", { name: "Book tickets" }),
+      ).toHaveTextContent("Rock Music Festival");
     });
 
     it("returns focus to the Book button when the dialog closes", async () => {
@@ -220,19 +220,22 @@ describe("EventExplorer", () => {
         makeEvent({ id: "event-2", code: "EVT-JAZZ", name: "Jazz Night" }),
       ]);
       await user.click(screen.getByRole("button", { name: "Create event" }));
-      await user.type(screen.getByLabelText("Event code"), "EVT-JAZZ");
-      await user.type(screen.getByLabelText("Event name"), "Jazz Night");
-      await user.type(screen.getByLabelText("Venue"), "Blue Hall");
-      fireEvent.change(screen.getByLabelText("Date and time"), {
+      // The filter bar also has a "Venue" field, so look inside the dialog.
+      const dialog = screen.getByRole("dialog", { name: "Create event" });
+      await user.type(within(dialog).getByLabelText("Event code"), "EVT-JAZZ");
+      await user.type(
+        within(dialog).getByLabelText("Event name"),
+        "Jazz Night",
+      );
+      await user.type(within(dialog).getByLabelText("Venue"), "Blue Hall");
+      fireEvent.change(within(dialog).getByLabelText("Date and time"), {
         target: { value: "2099-07-01T19:30" },
       });
-      await user.type(screen.getByLabelText("Ticket price (₹)"), "750");
-      await user.type(screen.getByLabelText("Seats available"), "120");
+      await user.type(within(dialog).getByLabelText("Ticket price (₹)"), "750");
+      await user.type(within(dialog).getByLabelText("Seats available"), "120");
 
       await user.click(
-        within(screen.getByRole("dialog")).getByRole("button", {
-          name: "Create event",
-        }),
+        within(dialog).getByRole("button", { name: "Create event" }),
       );
 
       expect(
