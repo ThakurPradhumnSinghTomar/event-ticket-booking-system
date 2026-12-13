@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import CancelBookingDialog from "./cancel-booking-dialog";
@@ -60,5 +60,44 @@ describe("CancelBookingDialog", () => {
     expect(cancelBooking).toHaveBeenCalledExactlyOnceWith("b1");
     expect(onClose).toHaveBeenCalledOnce();
     expect(onRefresh).toHaveBeenCalledOnce();
+  });
+
+  describe("while the request is in progress", () => {
+    async function startCancelling() {
+      let resolve!: (booking: ReturnType<typeof makeBooking>) => void;
+      vi.mocked(cancelBooking).mockReturnValue(
+        new Promise((done) => (resolve = done)),
+      );
+      const view = renderDialog();
+
+      await view.user.dblClick(confirm());
+
+      return { ...view, resolve };
+    }
+
+    it("cancels once however many times confirm is clicked", async () => {
+      await startCancelling();
+
+      expect(cancelBooking).toHaveBeenCalledOnce();
+    });
+
+    it("disables both buttons and ignores Escape", async () => {
+      const { user, onClose } = await startCancelling();
+
+      expect(
+        screen.getByRole("button", { name: "Cancelling..." }),
+      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Keep booking" })).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("closes once the request succeeds", async () => {
+      const { onClose, resolve } = await startCancelling();
+
+      await act(async () => resolve(makeBooking({ status: "CANCELLED" })));
+
+      expect(onClose).toHaveBeenCalledOnce();
+    });
   });
 });
