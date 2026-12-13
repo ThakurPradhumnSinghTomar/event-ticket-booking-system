@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 import EventExplorer from "./event-explorer";
-import { listEvents, searchEvents } from "../../services/event.service";
+import {
+  createEvent,
+  listEvents,
+  searchEvents,
+} from "../../services/event.service";
 import { bookEvent } from "../../services/booking.service";
 import { axiosErrorWithResponse } from "../../test/axios-error";
 import { makeBooking } from "../../test/booking-factory";
@@ -14,6 +24,10 @@ vi.mock("../../services/event.service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../services/event.service")>()),
   listEvents: vi.fn(),
   searchEvents: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  addSeats: vi.fn(),
+  cancelEvent: vi.fn(),
 }));
 
 vi.mock("../../services/booking.service", () => ({ bookEvent: vi.fn() }));
@@ -164,6 +178,67 @@ describe("EventExplorer", () => {
         await screen.findByText("Enter a whole number from 1 to 2."),
       ).toBeInTheDocument();
       expect(screen.getByText("2 seats available")).toBeInTheDocument();
+    });
+  });
+
+  describe("admin tools", () => {
+    function renderAsAdmin() {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter>
+          <EventExplorer isAdmin />
+        </MemoryRouter>,
+      );
+      return user;
+    }
+
+    it("offers no way to create events to a regular user", async () => {
+      await renderLoaded();
+
+      expect(
+        screen.queryByRole("button", { name: "Create event" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens the event form from the Create event button", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+
+      await user.click(screen.getByRole("button", { name: "Create event" }));
+
+      expect(
+        screen.getByRole("dialog", { name: "Create event" }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the new event after it is created", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+      vi.mocked(createEvent).mockResolvedValue(makeEvent());
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent(),
+        makeEvent({ id: "event-2", code: "EVT-JAZZ", name: "Jazz Night" }),
+      ]);
+      await user.click(screen.getByRole("button", { name: "Create event" }));
+      await user.type(screen.getByLabelText("Event code"), "EVT-JAZZ");
+      await user.type(screen.getByLabelText("Event name"), "Jazz Night");
+      await user.type(screen.getByLabelText("Venue"), "Blue Hall");
+      fireEvent.change(screen.getByLabelText("Date and time"), {
+        target: { value: "2099-07-01T19:30" },
+      });
+      await user.type(screen.getByLabelText("Ticket price (₹)"), "750");
+      await user.type(screen.getByLabelText("Seats available"), "120");
+
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Create event",
+        }),
+      );
+
+      expect(
+        await screen.findByRole("article", { name: "Jazz Night" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 });
