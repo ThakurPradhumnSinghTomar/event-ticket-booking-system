@@ -82,7 +82,10 @@ export default function EventFilters({
         </div>
 
         {INPUTS.map(({ field, label, type }) => (
-          <div key={field}>
+          <div
+            key={field}
+            className={type === "date" ? "col-span-2 sm:col-span-1" : undefined}
+          >
             <label htmlFor={`filter-${field}`} className={labelClass}>
               {label}
             </label>
