@@ -77,4 +77,39 @@ describe("AppLayout", () => {
 
     expect(document.documentElement.dataset.theme).toBe("light");
   });
+
+  describe("Admin link", () => {
+    it("is shown to admins in both navigation bars", async () => {
+      localStorage.setItem("token", "jwt-token");
+      vi.mocked(getCurrentUser).mockResolvedValue({ id: "a1", role: "ADMIN" });
+      renderLayout();
+
+      const links = await screen.findAllByRole("link", { name: "Admin" });
+
+      expect(links).toHaveLength(2);
+      for (const link of links) {
+        expect(link).toHaveAttribute("href", "/admin");
+      }
+    });
+
+    it("is hidden from regular users", async () => {
+      localStorage.setItem("token", "jwt-token");
+      vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", role: "USER" });
+      renderLayout();
+
+      await screen.findByRole("button", { name: /log out/i });
+
+      expect(
+        screen.queryByRole("link", { name: "Admin" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("is hidden from anonymous visitors", () => {
+      renderLayout();
+
+      expect(
+        screen.queryByRole("link", { name: "Admin" }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
