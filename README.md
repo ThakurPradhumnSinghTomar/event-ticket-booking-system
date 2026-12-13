@@ -88,6 +88,23 @@ Checks: `npm run test:run`, `npm run build`, `npm run lint`.
 - Cancelled events show a "Cancelled" badge and no admin actions.
 - After each change the list refreshes in place.
 
+### UX polish (frontend)
+
+- **Toasts:** `ToastProvider` (`src/context/toast-context.tsx`) is mounted in
+  `main.tsx`. Call `useToast().notify(message, tone)` for short confirmations.
+  Success toasts use `role="status"`, errors use `role="alert"`, and each one
+  goes away after five seconds or when dismissed. Outside a provider,
+  `notify` does nothing. Toasts confirm: booking cancelled, event created,
+  updated or cancelled, and seats added.
+- **Loading and empty states:** `CardSkeletonGrid` shows placeholder cards
+  (announced as a single status) while events and bookings load. `EmptyState`
+  shows an icon, a message and an optional action.
+- **Responsive:** the layout was checked at 375px and 1280px in both themes;
+  the date filters take a full row on phones.
+- **Accessibility:** a "Skip to main content" link appears on first Tab, and
+  the ticket count and seat count messages are linked to their fields
+  (`aria-invalid`, `aria-describedby`).
+
 ### Authentication (frontend)
 
 - The JWT is the only auth data kept in `localStorage` (`src/lib/token-storage.ts`).
