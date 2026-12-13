@@ -37,7 +37,10 @@ export default function BookTicketDialog({
 }: BookTicketDialogProps) {
   const [value, setValue] = useState("1");
   const [booking, setBooking] = useState<Booking | null>(null);
-  const { run, isRunning, error } = useApiAction(bookEvent, "Unable to book tickets.");
+  const { run, isRunning, error } = useApiAction(
+    bookEvent,
+    "Unable to book tickets.",
+  );
   const maxTickets = event.seatsAvailable;
 
   // The event can change under an open dialog, for example after a refresh.
@@ -128,6 +131,8 @@ export default function BookTicketDialog({
             step={1}
             autoFocus
             disabled={isRunning}
+            aria-invalid={!isValid}
+            aria-describedby={!isValid ? "ticket-count-error" : undefined}
             value={value}
             onChange={(changeEvent) => setValue(changeEvent.target.value)}
             className="h-11 w-24 rounded-lg border border-border bg-surface px-3 text-center"
@@ -136,7 +141,9 @@ export default function BookTicketDialog({
             type="button"
             aria-label="Increase tickets"
             className={stepButtonClass}
-            disabled={isRunning || block !== null || (isValid && count >= maxTickets)}
+            disabled={
+              isRunning || block !== null || (isValid && count >= maxTickets)
+            }
             onClick={() => step(1)}
           >
             <Plus size={16} aria-hidden="true" />
@@ -148,7 +155,7 @@ export default function BookTicketDialog({
           </p>
         ) : (
           !isValid && (
-            <p className="mt-2 text-sm text-danger">
+            <p id="ticket-count-error" className="mt-2 text-sm text-danger">
               Enter a whole number from 1 to {maxTickets}.
             </p>
           )
