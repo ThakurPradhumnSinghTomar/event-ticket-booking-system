@@ -1,0 +1,814 @@
+# Session Context: Event Ticket Booking Kata
+
+> Give this file plus `PLAN.md` to any new AI session. The user will state the current stage (a phase or task number from `PLAN.md`). Continue from there.
+
+## 1. What we are building
+
+A full-stack **Event Ticket Booking System** for a take-home assessment (TDD kata, 3-day deadline). Users register/log in, browse and search upcoming events, book tickets, and cancel bookings. Admins create, update and cancel events and add seats.
+
+The assessment is judged on: **TDD discipline (visible RED → GREEN → REFACTOR in git history)**, clean code, frequent descriptive commits, AI transparency, README quality, and test coverage. Process matters as much as the result.
+
+## 2. Stack (decided)
+
+| Layer | Choice |
+|---|---|
+| Backend | Node.js + TypeScript + **Express**, layered: route → controller → service → repository |
+| Database | **PostgreSQL on Neon (free tier)** via **Prisma**. Two Neon branches: `main` (dev) and `test` (test suite) |
+| Backend tests | Jest + ts-jest + Supertest; tables truncated between tests |
+| Validation / auth | zod; `jsonwebtoken` (JWT) + `bcrypt` |
+| Frontend | Vite + React + TypeScript + Tailwind CSS (HTML5/CSS3 as required) |
+| Frontend tests | Vitest + React Testing Library + MSW |
+| Repo layout | Monorepo: `backend/`, `frontend/`, `docs/screenshots/`, `prompts/`, `PLAN.md`, `README.md` |
+
+## 3. Requirements (from the assessment)
+
+**Event fields:** unique id, unique event code, name, venue, category (concert, conference, sports, theatre), date and time, ticket price, seats available.
+
+**Endpoints** (all Events and Bookings routes are protected by JWT):
+
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | always creates role `USER` |
+| POST | `/api/auth/login` | public | returns JWT and user |
+| POST | `/api/events` | admin | create event |
+| GET | `/api/events` | auth | upcoming events, ordered by date; includes cancelled ones flagged `CANCELLED` |
+| GET | `/api/events/search` | auth | filters: name, venue, category, date range, price range. Must be routed **before** `/:id` |
+| PUT | `/api/events/:id` | admin | update; duplicate code rejected |
+| DELETE | `/api/events/:id` | admin | **soft-cancel** (see below) |
+| POST | `/api/events/:id/book` | auth | body `{ "tickets": n }` |
+| POST | `/api/events/:id/add-seats` | admin | body `{ "seats": n }` |
+| GET | `/api/bookings/me` | auth | caller's bookings, newest first |
+| POST | `/api/bookings/:id/cancel` | owner | cancel own booking |
+
+**Business rules:**
+1. **Unique event code.** Create or update with an existing code is rejected with a clear error.
+2. **Ticket count** is a whole number ≥ 1 and ≤ seats available. Invalid requests are rejected with a clear error and seats do not change.
+3. **No past events.** An event whose date/time has passed cannot be booked.
+4. **Booking record** stores user, event, tickets, total price (price at time of booking × tickets), booked-at time, and status (`CONFIRMED` | `CANCELLED`).
+5. **Cancellation.** Only the booking owner, only before the event starts. Marks it cancelled and returns tickets to seats. Cannot be cancelled twice (no double seat return).
+
+**Frontend:** register/login forms; homepage with upcoming events; search and filter; "Book" button with ticket-count chooser, disabled if sold out, started, or cancelled; "My Bookings" page with "Cancel" button where allowed; admin UI to add, update, cancel events and add seats. Must be responsive and visually polished.
+
+## 4. Project decisions (beyond the spec)
+
+- **Admins** exist only via a seed script (`role = ADMIN`). Registration can never create an admin. Test it.
+- **Datetimes** stored in UTC (ISO 8601), displayed in the user's local time.
+- **Error shape on every endpoint:** `{ "error": { "code": "STRING", "message": "Human readable", "details": [] } }`
+- **Event deletion is cancellation.** `DELETE /api/events/:id` never removes the row:
+  - Event `status` becomes `CANCELLED` and `cancelledAt` is set.
+  - New bookings and add-seats on a cancelled event are rejected; cancelled events cannot be updated.
+  - Its `CONFIRMED` bookings become `CANCELLED` with `cancelReason = EVENT_CANCELLED` in one transaction. No booking row is ever hard-deleted.
+  - The UI shows a "Cancelled" badge on the event and an "Event cancelled by organizer" notice on affected bookings. Users must never be left confused.
+  - (Pending confirmation: whether affected bookings flip to `CANCELLED`, as above, or stay `CONFIRMED` with only a banner. The plan default is the flip.)
+- **Overselling prevention:** seat decrement is atomic inside a transaction (conditional update where `seatsAvailable >= n`), with a concurrency test.
+- **Search** returns upcoming events only (pending confirmation).
+
+## 5. Data model (target)
+
+- **User:** id, email (unique), passwordHash, role (`USER` | `ADMIN`), createdAt
+- **Event:** id, code (unique), name, venue, category, startsAt, price, seatsAvailable, status (`ACTIVE` | `CANCELLED`), cancelledAt?, createdAt, updatedAt
+- **Booking:** id, userId, eventId, tickets, totalPrice, bookedAt, status (`CONFIRMED` | `CANCELLED`), cancelReason? (`USER` | `EVENT_CANCELLED`), cancelledAt?
+
+## 6. Workflow rules for the assistant (strict)
+
+**TDD and git**
+- Follow `PLAN.md` in order. Work on **one task at a time**; do not jump ahead.
+- Always deliver **test first** (RED), then the minimum implementation (GREEN), then refactor. Never give a feature and its tests in the same step. Tell the user exactly when to run the tests and what failure to expect for each RED step.
+- Every step ends with the **exact commit message** from the plan (or an improved one in the same format `type(scope): imperative summary`).
+- **AI trailer** on every AI-assisted commit, after a blank line, matching the assessment's format:
+  `Co-authored-by: Claude <AI@users.noreply.github.com>`
+- Remind the user to export the chat to `prompts/` unedited at the end of each day.
+
+**Naming and style**
+- Files `kebab-case.ts` (`event.service.ts`); classes/types `PascalCase`; variables/functions `camelCase`; constants `UPPER_SNAKE_CASE`. React components `PascalCase.tsx`; hooks `useThing.ts`.
+- Controllers handle HTTP only; services hold business rules; repositories hold DB access. Add meaningful comments and JSDoc.
+
+**How to give code (user preference)**
+- **New file:** give the **complete file** with its path.
+- **Existing file:** give **exact find-and-replace blocks tied to the filename**, not rewrites and not long prose. Show the exact text to find and the exact text to replace it with.
+- Be direct and efficient. Minimal explanation unless asked.
+
+**Honesty and verification**
+- **Flag every assumption explicitly.**
+- If you need a file's contents, a schema, an error output, or a decision, **ask for it. Never silently patch around unknowns or guess at code you have not seen.**
+- Do not assert that code is correct. Give a **grep or test command** the user can run to verify (for example, `grep -rn "requireAdmin" backend/src`, or `npm test -- events`).
+- If the user's instructions conflict with the assessment rules or `PLAN.md`, say so before proceeding.
+
+## 7. Starting a new session
+
+1. The user will say: "We are at **Phase X.Y**" (and may say what is already committed).
+2. Read `PLAN.md` for that task and its commits, and re-read sections 4 to 6 above.
+3. Ask for what you need: relevant existing files, `git log --oneline` (last ~10 commits), current `package.json`, schema, or failing test output.
+4. State which commit comes next and its goal, then deliver the RED step (test code plus the expected failure).
+5. Wait for the user to confirm the test fails and is committed before giving the GREEN step.
+
+## 8. Environment notes
+
+- `.env` (dev, Neon `main` branch) and `.env.test` (Neon `test` branch) are never committed; `.env.example` is.
+- Required env vars: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT`, and admin seed credentials.
+- Never put real credentials into `prompts/` exports; redact them.
+
+
+
+
+
+
+
+# Event Ticket Booking: TDD Development Plan
+
+## Assumptions (change any of these before you start)
+
+- **Backend:** Node.js + TypeScript + **Express**, layered as route → controller → service → repository. (NestJS is the alternative: more boilerplate, but built-in DI. Express is faster for a 3-day window.)
+- **Database:** **PostgreSQL on Neon (free tier)** via **Prisma**. Use two Neon branches: `main` for dev and `test` for the test suite.
+- **Backend tests:** **Jest + ts-jest + Supertest**, run against the Neon `test` branch (set `DATABASE_URL` in `.env.test`). Tables are truncated between tests.
+- **Event deletion = cancellation.** `DELETE /api/events/:id` never removes the row. It marks the event `CANCELLED`, blocks new bookings, and marks its confirmed bookings `CANCELLED` with `cancelReason = EVENT_CANCELLED`. Users see this clearly in the UI. No booking is ever hard-deleted.
+- **Validation:** **zod**. **Auth:** `jsonwebtoken` + `bcrypt`.
+- **Frontend:** Vite + React + TypeScript + Tailwind. Tests: Vitest + React Testing Library + MSW.
+- **Admin:** `role` field on User (`USER` | `ADMIN`). Admins are created by a seed script only; registration can never create one.
+- **Datetimes:** stored in UTC (ISO 8601), displayed in the user's local time.
+- **Error shape (all endpoints):** `{ "error": { "code": "STRING", "message": "Human readable", "details": [] } }`
+
+---
+
+## Rules of the road (apply to every phase)
+
+- [ ] **Commit rhythm:** RED (failing test) → GREEN (minimum code to pass) → REFACTOR. Each is its own commit. Never commit a feature and its tests in one blob.
+- [ ] **Message format:** `type(scope): imperative summary`. Types: `test`, `feat`, `fix`, `refactor`, `chore`, `docs`, `style`. Example: `test(events): reject duplicate event code on create`.
+- [ ] **AI trailer on every AI-assisted commit.** Blank line after the message body, then the trailer. Match the format in your assessment PDF exactly:
+  ```
+  feat(auth): implement register endpoint
+
+  Used Claude for the initial service skeleton; wrote validation myself.
+
+  Co-authored-by: Claude <AI@users.noreply.github.com>
+  ```
+- [ ] **Chat history:** export every AI session unedited into `prompts/` at the end of each day. This chat is a session. Redact only credentials, personal info, local paths.
+- [ ] **Naming:** files `kebab-case.ts` (`event.service.ts`, `auth.routes.ts`); classes/types/interfaces `PascalCase`; variables/functions `camelCase`; constants `UPPER_SNAKE_CASE`. React components `PascalCase.tsx`, hooks `useThing.ts`. Routes match the spec exactly.
+- [ ] **Tests:** one behaviour per test; name them `it('rejects ... when ...')`. Test names are your documentation.
+- [ ] **Before every commit:** `npm test` green (except intentional RED commits), `npm run lint` clean, no stray `console.log`.
+- [ ] **Done means:** full suite green, everything committed, nothing half-built left uncommitted at the end of a session.
+
+## Time budget (3 days)
+
+| Day | Phases | Outcome |
+|-----|--------|---------|
+| Day 1 (tonight + tomorrow) | 0 to 4 | Backend core: auth, events, search |
+| Day 2 | 5 to 9 | Bookings, backend hardening, frontend main flows |
+| Day 3 | 10 to 13 | Admin UI, polish, docs, screenshots, submission |
+
+---
+
+## Phase 0: Repo and project setup
+
+**Goal:** a clean fresh repo with a working test harness on both sides.
+
+- [ ] **0.1 Initialize the repo.** Goal: first commit dated after you received the assessment.
+  - [ ] `chore: initialize repository with .gitignore and README skeleton`. Goal: valid fresh history.
+  - [ ] `chore: add prompts/ folder with .gitkeep`. Goal: AI history location exists from commit one.
+  - [ ] `chore: create backend/ and frontend/ directories`. Goal: monorepo layout.
+- [ ] **0.2 Backend scaffold.** Goal: TypeScript, Express and Jest all run.
+  - [ ] `chore(backend): init npm project with TypeScript, Express, ts-node-dev`. Goal: `npm run dev` starts a server.
+  - [ ] `chore(backend): configure Jest, ts-jest, Supertest, and coverage`. Goal: `npm test` runs and reports coverage.
+  - [ ] `chore(backend): configure ESLint and Prettier`. Goal: consistent style from day one.
+  - [ ] `test(backend): add failing GET /api/health test`. Goal: RED, proves the harness works.
+  - [ ] `feat(backend): add GET /api/health`. Goal: GREEN. Split `app.ts` (Express app) from `server.ts` (listen) so Supertest can import the app.
+- [ ] **0.3 Database and config.** Goal: persistence ready before you need it.
+  - [ ] `chore(backend): add Prisma with Postgres (Neon) and separate dev/test DATABASE_URL`. Goal: `.env` and `.env.test` point at different Neon branches; `.env.example` committed.
+  - [ ] `chore(backend): add env config module (JWT_SECRET, JWT_EXPIRES_IN, PORT)`. Goal: single typed config source, `.env.example` committed.
+  - [ ] `test(backend): add test helper to reset database between tests`. Goal: isolated tests.
+
+## Phase 1: Authentication (backend)
+
+**Goal:** register and login with JWT; protected routes reject anonymous requests.
+
+- [ ] **1.1 Error handling foundation.** Goal: one error shape everywhere.
+  - [ ] `test(errors): unknown route returns 404 in standard error shape`. Goal: RED.
+  - [ ] `test(errors): validation failure returns 400 with details`. Goal: RED.
+  - [ ] `feat(errors): add AppError classes and global error middleware`. Goal: GREEN.
+- [ ] **1.2 User model.** Goal: users with unique email, hashed password, role.
+  - [ ] `chore(db): add User model and migration`. Goal: schema exists (model-only commits are fine to skip RED).
+  - [ ] `test(auth): user repository rejects duplicate email`. Goal: RED.
+  - [ ] `feat(auth): add user repository`. Goal: GREEN.
+- [ ] **1.3 Register.** Goal: `POST /api/auth/register`.
+  - [ ] `test(auth): register succeeds, stores hashed password, never returns it`. Goal: RED.
+  - [ ] `test(auth): register rejects duplicate email, invalid email, short password, missing fields`. Goal: RED.
+  - [ ] `test(auth): register always creates role USER even if role is sent`. Goal: RED, blocks privilege escalation.
+  - [ ] `feat(auth): implement register service, controller, and route`. Goal: GREEN.
+- [ ] **1.4 Login.** Goal: `POST /api/auth/login` returns JWT.
+  - [ ] `test(auth): login returns token and user for valid credentials`. Goal: RED.
+  - [ ] `test(auth): login returns 401 for wrong password or unknown email (same message)`. Goal: RED.
+  - [ ] `feat(auth): implement login service, controller, and route`. Goal: GREEN.
+  - [ ] `refactor(auth): extract zod schemas and token service`. Goal: thin controllers, single responsibility.
+- [ ] **1.5 Auth middleware.** Goal: reusable access control.
+  - [ ] `test(auth): protected route returns 401 without token, with malformed or expired token`. Goal: RED.
+  - [ ] `test(auth): requireAdmin returns 403 for USER and passes for ADMIN`. Goal: RED.
+  - [ ] `feat(auth): add authenticate and requireAdmin middleware`. Goal: GREEN.
+- [ ] **1.6 Admin seed.**
+  - [ ] `chore(backend): add seed script creating an admin user from env`. Goal: admins exist without a public route.
+
+## Phase 2: Events CRUD (backend)
+
+**Goal:** Event model and admin-managed endpoints, with the unique code rule enforced.
+
+- [ ] **2.1 Event model.** Goal: fields per spec (id, code, name, venue, category, startsAt, price, seatsAvailable).
+  - [ ] `chore(db): add Event model with unique code, status (ACTIVE | CANCELLED), cancelledAt, and migration`. Goal: schema-level uniqueness and cancellation support.
+  - [ ] `test(events): repository rejects duplicate code`. Goal: RED.
+  - [ ] `feat(events): add event repository`. Goal: GREEN.
+- [ ] **2.2 Create (admin only).** Goal: `POST /api/events`.
+  - [ ] `test(events): admin creates event and gets 201`. Goal: RED.
+  - [ ] `test(events): USER gets 403, anonymous gets 401`. Goal: RED.
+  - [ ] `test(events): duplicate code returns 409/400 with clear message`. Goal: RED.
+  - [ ] `test(events): rejects negative price, negative seats, invalid category, invalid date`. Goal: RED.
+  - [ ] `feat(events): implement create event`. Goal: GREEN.
+- [ ] **2.3 List upcoming.** Goal: `GET /api/events` returns future events only, ordered by date.
+  - [ ] `test(events): list excludes past events and is sorted by startsAt ascending`. Goal: RED.
+  - [ ] `test(events): list still includes upcoming CANCELLED events with status CANCELLED`. Goal: RED, so users can see what was cancelled.
+  - [ ] `test(events): list requires authentication`. Goal: RED (spec marks Events as Protected).
+  - [ ] `feat(events): implement list upcoming events`. Goal: GREEN.
+- [ ] **2.4 Update (admin only).** Goal: `PUT /api/events/:id`.
+  - [ ] `test(events): admin updates event; 404 for missing id`. Goal: RED.
+  - [ ] `test(events): updating to another event's code is rejected; keeping own code is allowed`. Goal: RED.
+  - [ ] `feat(events): implement update event`. Goal: GREEN.
+- [ ] **2.5 Delete = cancel event (admin only).** Goal: `DELETE /api/events/:id` soft-cancels. Bookings are handled in Phase 4.6.
+  - [ ] `test(events): admin delete sets status CANCELLED and cancelledAt; row still exists`. Goal: RED.
+  - [ ] `test(events): non-admin forbidden; 404 for missing; deleting an already cancelled event is rejected`. Goal: RED.
+  - [ ] `test(events): cancelled event cannot be updated`. Goal: RED.
+  - [ ] `feat(events): implement cancel event via DELETE`. Goal: GREEN.
+  - [ ] `refactor(events): extract shared event validation schema and service`. Goal: DRY.
+
+## Phase 3: Search (backend)
+
+**Goal:** `GET /api/events/search` filters by name, venue, category, date range, price range.
+
+- [ ] **3.1 Route ordering.** Goal: `/search` is not captured by `/:id`.
+  - [ ] `test(search): GET /api/events/search does not hit the :id handler`. Goal: RED.
+- [ ] **3.2 Filters.** Goal: each filter works alone and combined.
+  - [ ] `test(search): filter by name (partial, case-insensitive)`. Goal: RED.
+  - [ ] `test(search): filter by venue and by category`. Goal: RED.
+  - [ ] `test(search): filter by date range (from/to, inclusive)`. Goal: RED.
+  - [ ] `test(search): filter by price range (minPrice/maxPrice)`. Goal: RED.
+  - [ ] `test(search): combined filters, empty result, invalid params return 400`. Goal: RED.
+  - [ ] `feat(search): implement search endpoint`. Goal: GREEN for all of the above.
+  - [ ] `refactor(search): move query building into a dedicated builder`. Goal: single responsibility.
+- [ ] **3.3 Decide:** should search include past events? Recommended: upcoming only, same as list. Test it either way.
+
+## Phase 4: Bookings (backend, the core business rules)
+
+**Goal:** every business rule is covered by a test before its code exists.
+
+- [ ] **4.1 Booking model.** Goal: user, event, tickets, totalPrice, bookedAt, status (CONFIRMED | CANCELLED).
+  - [ ] `chore(db): add Booking model and migration`. Goal: schema exists.
+- [ ] **4.2 Book tickets.** Goal: `POST /api/events/:id/book` with `{ "tickets": n }`.
+  - [ ] `test(bookings): success decreases seats and stores totalPrice = price × tickets, status CONFIRMED`. Goal: RED.
+  - [ ] `test(bookings): price is snapshotted; later event price change does not alter old bookings`. Goal: RED.
+  - [ ] `test(bookings): rejects tickets < 1, 0, negative, decimal, string, missing; seats unchanged`. Goal: RED.
+  - [ ] `test(bookings): rejects tickets > seatsAvailable; seats unchanged`. Goal: RED.
+  - [ ] `test(bookings): rejects booking when event has already started or passed`. Goal: RED.
+  - [ ] `test(bookings): rejects booking on a CANCELLED event with a clear message; seats unchanged`. Goal: RED.
+  - [ ] `test(bookings): 404 for unknown event; 401 without token`. Goal: RED.
+  - [ ] `feat(bookings): implement booking service, controller, and route`. Goal: GREEN.
+  - [ ] `refactor(bookings): make seat decrement atomic inside a transaction`. Goal: no overselling (conditional update where `seatsAvailable >= n`).
+  - [ ] `test(bookings): concurrent bookings for the last seats never oversell`. Goal: lock in the guarantee.
+- [ ] **4.3 Add seats (admin only).** Goal: `POST /api/events/:id/add-seats` with `{ "seats": n }`.
+  - [ ] `test(events): admin adds seats and total increases`. Goal: RED.
+  - [ ] `test(events): rejects 0, negative, decimal, missing; non-admin gets 403; unknown event 404; cancelled event rejected`. Goal: RED.
+  - [ ] `feat(events): implement add-seats`. Goal: GREEN.
+- [ ] **4.4 My bookings.** Goal: `GET /api/bookings/me`.
+  - [ ] `test(bookings): returns only the caller's bookings, newest first, includes event summary`. Goal: RED.
+  - [ ] `feat(bookings): implement my-bookings`. Goal: GREEN.
+- [ ] **4.5 Cancel.** Goal: `POST /api/bookings/:id/cancel`.
+  - [ ] `test(bookings): owner cancels, status CANCELLED, tickets returned to seats`. Goal: RED.
+  - [ ] `test(bookings): other user cannot cancel (403)`. Goal: RED.
+  - [ ] `test(bookings): cannot cancel after event start`. Goal: RED.
+  - [ ] `test(bookings): cannot cancel twice and seats are not double-returned`. Goal: RED.
+  - [ ] `test(bookings): 404 for unknown booking`. Goal: RED.
+  - [ ] `feat(bookings): implement cancel service, controller, and route`. Goal: GREEN.
+  - [ ] `refactor(bookings): consolidate rules in a BookingService with injected repositories`. Goal: SOLID (controllers HTTP-only, services hold rules, repositories hold DB access).
+- [ ] **4.6 Event cancellation effects on bookings.** Goal: bookers are told, not silently dropped.
+  - [ ] `chore(db): add cancelReason (USER | EVENT_CANCELLED) and cancelledAt to Booking, with migration`. Goal: schema records why a booking was cancelled.
+  - [ ] `test(bookings): cancelling an event marks its CONFIRMED bookings CANCELLED with cancelReason EVENT_CANCELLED, in one transaction`. Goal: RED.
+  - [ ] `test(bookings): already cancelled bookings are left untouched; no booking row is ever deleted`. Goal: RED.
+  - [ ] `test(bookings): GET /api/bookings/me returns cancelReason and event status so the UI can explain`. Goal: RED.
+  - [ ] `feat(bookings): cascade event cancellation to bookings`. Goal: GREEN.
+  - [ ] `refactor(events): call booking cascade through a service, not from the controller`. Goal: SOLID.
+  - [ ] Optional stretch: `feat(notifications): log or email affected users`. Only if time remains.
+
+## Phase 5: Backend hardening
+
+**Goal:** a consistent, documented, well-covered API.
+
+- [ ] `test(api): every endpoint returns the standard error shape on failure`, then fix any gaps. Goal: consistency.
+- [ ] `test: fill coverage gaps`. Goal: 90%+ meaningful coverage; check with `npm test -- --coverage`.
+- [ ] `feat(backend): add helmet, CORS config, and rate limit on auth routes`. Goal: basic security (add tests for rate limit if kept).
+- [ ] `docs(backend): add JSDoc to services and an API endpoint table to README`. Goal: documented code.
+- [ ] `chore(backend): extend seed script with sample events across categories`. Goal: realistic data for screenshots.
+- [ ] Save coverage output (text summary) for the README test report.
+
+## Phase 6: Frontend setup
+
+**Goal:** a styled, tested React shell that talks to the API.
+
+- [ ] **6.1 Scaffold.**
+  - [ ] `chore(frontend): scaffold Vite + React + TypeScript + Tailwind`. Goal: app runs.
+  - [ ] `chore(frontend): configure Vitest, React Testing Library, and MSW`. Goal: component tests run.
+  - [ ] `chore(frontend): configure ESLint, Prettier, and API base URL env`. Goal: consistent style.
+- [ ] **6.2 API layer.**
+  - [ ] `test(api): client attaches Bearer token and clears session on 401`. Goal: RED.
+  - [ ] `feat(api): add http client with auth handling and typed endpoint functions`. Goal: GREEN.
+- [ ] **6.3 Auth state and routing.**
+  - [ ] `test(auth): AuthContext stores token and user, exposes isAdmin, logout clears`. Goal: RED.
+  - [ ] `feat(auth): add AuthContext with localStorage persistence`. Goal: GREEN.
+  - [ ] `test(routing): ProtectedRoute redirects anonymous users; AdminRoute blocks non-admins`. Goal: RED.
+  - [ ] `feat(routing): add ProtectedRoute, AdminRoute, and router layout`. Goal: GREEN.
+  - [ ] `chore(frontend): add navbar and Tailwind design tokens`. Goal: app shell.
+
+## Phase 7: Auth UI
+
+**Goal:** register and login forms with validation and error display.
+
+- [ ] `test(ui): RegisterForm validates fields and shows server errors`. Goal: RED.
+- [ ] `feat(ui): add RegisterPage`. Goal: GREEN.
+- [ ] `test(ui): LoginForm redirects on success and shows error on failure`. Goal: RED.
+- [ ] `feat(ui): add LoginPage`. Goal: GREEN.
+- [ ] `refactor(ui): extract shared FormField and Button components`. Goal: reuse.
+
+## Phase 8: Event dashboard, search and filter
+
+**Goal:** a polished homepage listing upcoming events.
+
+- [ ] **8.1 Card and list.**
+  - [ ] `test(ui): EventCard shows name, venue, category, date, price, seats`. Goal: RED.
+  - [ ] `test(ui): EventList renders loading, empty, and error states`. Goal: RED.
+  - [ ] `feat(ui): add EventCard, EventList, and useEvents hook`. Goal: GREEN.
+- [ ] **8.2 Search and filters.**
+  - [ ] `test(ui): changing filters calls search API with correct params (debounced)`. Goal: RED.
+  - [ ] `feat(ui): add SearchBar and FilterPanel (category, date range, price range)`. Goal: GREEN.
+  - [ ] `refactor(ui): separate filter state into useEventFilters hook`. Goal: logic apart from presentation.
+
+## Phase 9: Booking UI
+
+**Goal:** Book button, ticket selection, and My Bookings page.
+
+- [ ] **9.1 Book flow.**
+  - [ ] `test(ui): Book button disabled when sold out, event has started, or event is CANCELLED`. Goal: RED.
+  - [ ] `test(ui): EventCard shows a visible "Cancelled" badge for cancelled events`. Goal: RED.
+  - [ ] `test(ui): ticket selector clamps to 1..seatsAvailable and submits chosen count`. Goal: RED.
+  - [ ] `test(ui): shows server error on failure and refreshes seats on success`. Goal: RED.
+  - [ ] `feat(ui): add BookingModal with ticket selector and feedback`. Goal: GREEN.
+- [ ] **9.2 My Bookings.**
+  - [ ] `test(ui): lists bookings with status, tickets, and total`. Goal: RED.
+  - [ ] `test(ui): Cancel button only on confirmed bookings for future events`. Goal: RED.
+  - [ ] `test(ui): bookings cancelled because the event was cancelled show a clear "Event cancelled by organizer" notice`. Goal: RED.
+  - [ ] `test(ui): cancel asks for confirmation then refreshes list`. Goal: RED.
+  - [ ] `feat(ui): add MyBookingsPage with cancel action`. Goal: GREEN.
+
+## Phase 10: Admin UI
+
+**Goal:** admins manage events and seats from the browser.
+
+- [ ] `test(ui): admin controls visible only to admins`, then `feat(ui): add admin gating to event cards and navbar`.
+- [ ] `test(ui): EventForm validates and shows duplicate-code error`, then `feat(ui): add create and edit event form`.
+- [ ] `test(ui): "Cancel event" warns how many bookings are affected and asks for confirmation`, then `feat(ui): add cancel event action`.
+- [ ] `test(ui): add-seats dialog accepts only positive integers`, then `feat(ui): add add-seats dialog`.
+
+## Phase 11: UX polish and responsiveness
+
+**Goal:** visually appealing and usable on mobile.
+
+- [ ] `feat(ui): add toasts, skeleton loaders, and empty-state visuals`.
+- [ ] `style(ui): responsive layout for mobile, tablet, desktop`.
+- [ ] `test(ui): accessibility checks (labels, roles, focus handling in modals)`.
+- [ ] `fix(ui): address issues from a manual end-to-end pass`. Walk through: register → login → search → book → cancel → admin CRUD.
+
+## Phase 12: Documentation and deliverables
+
+**Goal:** everything the assessment checks outside the code.
+
+- [ ] **README:** project explanation, backend and frontend setup steps, env vars, seed instructions, API summary.
+- [ ] **Screenshots** in `docs/screenshots/`: register/login, dashboard, search, booking modal, My Bookings, admin UI.
+- [ ] **Test report:** backend Jest output with coverage, plus frontend Vitest output.
+- [ ] **"My AI Usage" section:** tools used, how you used them, your reflection.
+- [ ] **`prompts/` folder:** every session, unedited (redact only credentials, personal info, local paths).
+- [ ] **Commit history check:** `git log --oneline` shows RED → GREEN → REFACTOR and a trailer on every AI-assisted commit.
+- [ ] Final commits: `docs: add README with setup, screenshots, test report, and AI usage`, then `chore: final cleanup`.
+
+## Phase 13: Submission and optional deploy
+
+- [ ] **Submit:** push to a public GitHub repo, or run `git bundle create <your-full-name>.bundle --all` then `git bundle verify <your-full-name>.bundle`.
+- [ ] **Optional deploy (bonus):** frontend on Vercel/Netlify, backend on Render/Railway, pointing `DATABASE_URL` at the Neon `main` branch. Run `prisma migrate deploy`. Add the live link to the README.
+
+---
+
+## Open decisions (answer before the relevant phase)
+
+- [x] Backend: Express (decided).
+- [x] Database: Postgres on Neon (decided).
+- [x] Deleting an event: soft-cancel, keep bookings, tell users (decided).
+- [ ] Should search include past events? (Phase 3.3, recommended: upcoming only)
+- [ ] Confirm: bookings of a cancelled event become `CANCELLED` with `cancelReason = EVENT_CANCELLED` (plan default), versus staying `CONFIRMED` with only a banner.
+
+
+# Project: Event Ticket Booking System — Booking UI Phase (PLAN.md Phase 9)
+
+You are working on an existing full-stack Event Ticket Booking System built as a TDD software engineering assessment.
+
+Your task is to complete the entire **Booking UI phase**: booking tickets from the Explore page, and viewing and cancelling bookings on My Bookings.
+
+Do not start the Admin UI (Phase 10) or the polish phase (Phase 11).
+
+Treat the source code as authoritative. It may differ from this prompt and from `PLAN.md`. Inspect before changing anything.
+
+---
+
+# 1. Current state
+
+## Stack
+
+- **Backend:** Node.js, TypeScript, Express, Prisma, PostgreSQL on Neon, Jest, Supertest.
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS v4, React Router, Axios, Vitest, React Testing Library.
+
+## Completed frontend phases
+
+**Authentication**
+- `src/context/auth-context.tsx`, `use-auth.ts`: session state.
+- `src/lib/token-storage.ts`: the only code that touches the JWT in `localStorage`.
+- `src/lib/api.ts`: the shared Axios instance. It adds the `Authorization` header and ends the session on a 401.
+- `src/lib/api-error.ts`: `getApiErrorMessage(error, fallback)`.
+- `src/routes/protected-route.tsx`: guards `/my-bookings` and `/admin`.
+
+**Explore Events**
+- `src/services/event.service.ts`: `listEvents`, `searchEvents`, `EventSummary`.
+- `src/hooks/use-events.ts`: loading, error and `retry`.
+- `src/hooks/use-event-filters.ts`: debounced, validated filters.
+- `src/components/events/`: `event-explorer.tsx`, `event-filters.tsx`, `event-list.tsx`, `event-card.tsx`.
+- `src/lib/format.ts`: `formatPrice` (rupees), `formatEventDate` (local time), `formatCategory`.
+- `/` is a public route, but it shows a sign-in prompt to anonymous visitors because the events API requires a login.
+
+**Test helpers:** `src/test/axios-error.ts`, `src/test/event-factory.ts`.
+
+`src/pages/my-bookings-page.tsx` and `admin-page.tsx` are still placeholders.
+
+At the last check: 136 tests in 22 files passed, and build and lint succeeded. Confirm this yourself before you start.
+
+## Conventions
+
+- File names are `kebab-case`, including React component files.
+- Tests sit next to the code they test.
+- Services call the shared `api` client. Hooks hold loading and error state. Components render.
+- Use the existing design tokens. Both themes and phone width (375px) must work.
+
+---
+
+# 2. Step zero: restore the Booking model
+
+The backend code calls `prisma.booking`, and its tests create bookings, but on `main`:
+
+- `backend/prisma/schema.prisma` has no `Booking` model.
+- `backend/prisma/migrations/` has no booking migration.
+
+So a fresh clone cannot run the booking endpoints.
+
+**Before any frontend work:**
+
+1. Check whether this is still true.
+2. If it is, **stop and ask me** to commit my local schema and migration. I may have them uncommitted.
+3. Only if I confirm I don't have them, add the model and migration based on how `booking.repository.ts` and the booking tests use them. Do not guess silently: show me the model first.
+4. Never run a migration or a reset against the dev database without telling me first.
+
+---
+
+# 3. Backend contract
+
+Verify all of this against the source. Field names for a booking are inferred from the repository code, because the model is missing.
+
+All endpoints require `Authorization: Bearer <token>`. The error shape is:
+
+```json
+{ "error": { "code": "STRING", "message": "Human readable", "details": [] } }
+```
+
+### `POST /api/events/:id/book`
+
+Request: `{ "tickets": 2 }` (a number, whole, at least 1).
+
+Success is `201`:
+
+```json
+{ "booking": { "id": "", "userId": "", "eventId": "", "tickets": 2, "totalPrice": "998", "status": "CONFIRMED", "bookedAt": "" } }
+```
+
+Errors:
+
+| Status | Code |
+|---|---|
+| 400 | `VALIDATION_ERROR` |
+| 400 | `EVENT_NOT_BOOKABLE` |
+| 400 | `INSUFFICIENT_SEATS` |
+| 400 | `BOOKING_UNAVAILABLE` |
+| 404 | `EVENT_NOT_FOUND` |
+
+### `GET /api/bookings/me`
+
+Returns `{ "bookings": [...] }`, newest first. Each booking includes its `event`.
+
+### `POST /api/bookings/:id/cancel`
+
+Returns `200` with `{ "booking": ... }`.
+
+Errors:
+
+| Status | Code |
+|---|---|
+| 404 | `BOOKING_NOT_FOUND` |
+| 403 | `FORBIDDEN` |
+| 400 | `BOOKING_ALREADY_CANCELLED` |
+| 400 | `EVENT_ALREADY_STARTED` |
+
+### Things to know
+
+- `price` and `totalPrice` are decimals, serialized as **strings**.
+- The event list and search return only `ACTIVE`, future events.
+- Cancelling an event does **not** change its bookings, and there is no `cancelReason`. `PLAN.md` task 4.6 is not implemented.
+- The backend sends no CORS headers. In development, `frontend/.env.local` sets `VITE_API_URL=/api` and Vite proxies to port 3000.
+
+---
+
+# 4. Tasks
+
+## Task A — Booking service
+
+Create `src/services/booking.service.ts` with typed functions to book, list my bookings, and cancel.
+
+## Task B — Book button
+
+On each event card:
+
+- Show a **Book** button.
+- Disable it, with a visible reason, when the event is sold out, has already started, or is cancelled.
+- Cancelled events also show a "Cancelled" badge.
+
+## Task C — Ticket selection dialog
+
+- Choose a number of tickets from 1 to `seatsAvailable`.
+- Show the event, the unit price and the total.
+- Disable submit while the request is in progress, so one click cannot book twice.
+- On failure, show the backend message in the dialog.
+- On success, confirm it and refresh the seat counts.
+- After `INSUFFICIENT_SEATS` or `BOOKING_UNAVAILABLE`, refresh the seat counts too.
+- Accessibility: labelled dialog, focus moves into it and returns on close, Escape closes it.
+
+## Task D — My Bookings page
+
+- Loading, empty, and error states with retry.
+- Each booking shows event name, date, venue, tickets, total price and status.
+- If the event is cancelled, show **"Event cancelled by organizer"**.
+- The empty state links to Explore.
+
+## Task E — Cancel a booking
+
+- Show **Cancel** only on confirmed bookings for events that have not started.
+- Ask for confirmation first.
+- Disable the control while cancelling.
+- Refresh the list afterwards.
+- If cancellation fails, show the backend message and refresh, since the booking may already be cancelled.
+
+## Task F — Consistency pass
+
+- A 401 during booking or cancelling must leave the user logged out, with no stale dialog.
+- A slow response must not overwrite newer data.
+- Update the README.
+
+---
+
+# 5. TDD workflow (mandatory)
+
+For every behavior:
+
+1. **RED:** write the test, run it, confirm it fails for the expected reason, commit.
+2. **GREEN:** write the minimum code, run the full suite, build and lint, commit.
+3. **REFACTOR:** only where it helps, with tests still passing, as its own commit.
+
+Rules:
+
+- One behavior per commit. Never put a feature and its tests in one commit.
+- Never commit a GREEN step while any test fails. Make your commit command depend on the test result.
+- Do not delete or weaken existing tests. If one needs new setup, say so.
+- Do not claim a result you did not observe.
+
+---
+
+# 6. Git workflow
+
+- Run `git status` and `git pull --ff-only` first. Do not overwrite uncommitted work.
+- Commit and push to `main` after each increment.
+- Do not amend, squash or rewrite history.
+- Message format: `type(scope): imperative summary`, for example `test(bookings): add booking service tests`.
+- End every AI-assisted commit with a trailer naming the assistant that actually did the work:
+  - Claude: `Co-authored-by: Claude <AI@users.noreply.github.com>`
+  - ChatGPT: `Co-authored-by: ChatGPT <noreply@openai.com>`
+
+---
+
+# 7. Constraints
+
+- No new dependencies unless you explain why first.
+- No `any`, and no disabling lint rules.
+- No fake data in production code.
+- Do not change the backend API contract. If the frontend cannot meet a requirement without a backend change, explain and ask.
+- Never print or commit `.env` files, tokens, passwords or connection strings.
+- Frontend tests must not touch a real database.
+
+---
+
+# 8. Open decisions
+
+Use the default unless I say otherwise, and list what you assumed in the final report.
+
+| Question | Default |
+|---|---|
+| Bookings of a cancelled event: change their status (`PLAN.md` 4.6, needs backend work) or show a notice only? | Notice only, based on `booking.event.status` |
+| Can an admin book tickets? | Yes, the backend allows it |
+| Currency | Rupees |
+
+---
+
+# 9. Final verification and report
+
+Run in `frontend/`:
+
+```bash
+npm run test:run
+npm run build
+npm run lint
+```
+
+Then check the flow in a real browser at desktop and phone widths. If the real backend is unavailable, say so and describe what you substituted.
+
+Report:
+
+- What was built, per task.
+- Files created and changed.
+- Test counts, build and lint results.
+- Commits, in order.
+- Assumptions, known limits and what was not verified.
+- A short manual checklist: book; overbook; sold out; view bookings; cancel; cancel twice; seats returned after cancel; event cancelled by admin; session expiry while booking.
+
+
+
+
+dev env for you : 
+
+```dotenv
+
+```
+
+
+test env for you : 
+
+```dotenv
+
+```
+
+
+and this is completly intentional and for your development purpose and will be deleted after this chat so dont worry, direct commit on main incremently 
+
+Github repo link :
+https://github.com/ThakurPradhumnSinghTomar/event-ticket-booking-system.git
+
+Explore Events is built and pushed to `main` in 21 commits. 136 tests in 22 files pass, and build and lint succeed.
+
+can you start working on next phase according to the plan 
+
+but in co author, use real claude gmail, like for gpt, we are using noreply@openai.com
+
+i have you prompt for phase 9, but phase 9,10 is already done, so you need to work on phase 11 according to plan, check the repo last commits and continue from there
+
+
+I'll start by looking at the repo's recent commits and PLAN.md to see where Phase 11 picks up.
+
+Baseline confirmed: 299 tests pass, and build and lint are clean. Next I'll check how loading, empty states and feedback are handled today.
+
+I've started Phase 11 and finished its first step, toast notifications. Nothing is wired into the app yet, and the rest of Phase 11 is still to do.
+
+Where things stood. Phases 9 and 10 are done in the repo, and the latest commits are the admin event management. Phase 11 in PLAN.md is toasts, skeleton loaders and empty-state visuals, then responsive styling, accessibility tests, and a manual end-to-end pass. Before I changed anything, the baseline was 299 tests passing, with build and lint clean.
+
+What I committed and pushed to main:
+
+test(ui): add toast notification tests, the RED step. I confirmed it failed because the module was missing.
+feat(ui): add toast notifications, the GREEN step. It adds toast-context.tsx, toast-context-value.ts, use-toast.ts and components/ui/toast-viewport.tsx.
+Toasts announce themselves to screen readers, auto-dismiss after 5 seconds, and can be dismissed by hand.
+Without a provider, notify does nothing, so existing components and tests are unaffected.
+After this step: 304 tests in 37 files pass, build and lint are clean, and the commit ran only because all three passed.
+
+Co-author trailer. I used Co-authored-by: Claude <noreply@anthropic.com>, the same address and author identity as the earlier commits in the repo. That is Anthropic's official no-reply address, not a Gmail address. Tell me if you want a different one.
+
+Your credentials. I used the PAT only to push, from a file outside the repo, and I never wrote it to git config or committed it. I haven't touched the dev or test database, because Phase 11 so far has not needed it. Since the PAT and connection strings are now in this chat, revoke the PAT and rotate the Neon passwords when we finish.
+
+Next steps, each as RED then GREEN:
+
+Mount ToastProvider in main.tsx and show toasts after booking, cancelling, and the admin create, edit, add-seats and cancel actions.
+Replace the "Loading..." text with skeleton loaders for events and bookings, keeping the status role so existing tests stay valid.
+Add empty-state visuals.
+Make the layout work at tablet and phone (375px) widths.
+Add accessibility tests: labels, roles, and focus handling in the modals.
+Do the manual end-to-end pass against the test backend and fix what it turns up.
+
+I'll continue with step 1 now.
+
+continue
+
+Pending toast tests are stashed so I can commit each step on its own; now doing the cancel-booking toast, RED then GREEN.
+
+Cancel-booking toast is pushed (305 tests passing). Now the same cycle for cancel-event and add-seats.
+
+Event list skeleton is pushed (312 tests passing). Next the same for My Bookings, then empty-state visuals.
+
+continue
+
+I'm finishing the Phase 11 manual end-to-end pass: register, login, search, book, cancel, then admin create, edit, add seats and cancel, in a real browser against the mocked API.
+
+The full flow passes with no console errors, and the one real issue it surfaced (clipped date filters) is already fixed. Last step: document the polish work in the README and run the final checks.
+
+Phase 11 (UX polish and responsiveness) is done and pushed to main in 33 commits. Every feature step was a RED test commit followed by a GREEN commit made only after tests, build and lint all passed.
+
+At the end: 321 tests in 39 files pass (up from 299 in 37 files at the start), build succeeds and lint is clean. I didn't amend or rewrite any history.
+
+What was built, against the four Phase 11 plan items
+
+Toasts, skeleton loaders and empty-state visuals (feat(ui) item):
+Toasts: ToastProvider is mounted in main.tsx, with success toasts as status and error toasts as alert. It confirms a booking cancelled, an event created, updated or cancelled, and seats added.
+Skeletons and empty states: the new CardSkeletonGrid replaces the "Loading…" text on the event list and My Bookings. The new EmptyState adds an icon to the empty event list and the empty bookings state.
+Responsive layout (style(ui) item): I checked 375px and 1280px in both themes and found no horizontal overflow. The one real problem was clipped date filters on phones; they now take a full row.
+Accessibility tests (test(ui) item): I added a "Skip to main content" link, and the ticket-count and seat-count validation messages are now linked to their fields. The modal tests already covered focus, Escape and labels.
+Manual end-to-end pass (fix(ui) item): the flow worked, and the only fix it needed was the date-filter layout above, so there is no separate fix(ui) commit. I also added a README section on the polish work.
+
+What I couldn't verify
+
+No real backend or database: this sandbox cannot resolve the Neon hosts, so I ran the pass in real Chromium against a mocked API. I did not run any migration or touch either database.
+Flow covered: register, login, search, book, cancel, and admin create, edit, add seats and cancel event.
+Not covered: a session expiring mid-booking.
+Untested wiring: mounting ToastProvider in main.tsx has no unit test; it was exercised in the browser pass.
+Test file location: the toast tests sit in components/ui while the provider lives in context/.
+
+Next steps for you
+
+Credentials: the PAT and the Neon passwords are in this chat history, so revoke the PAT and rotate the database passwords.
+Co-author trailer: commits use Co-authored-by: Claude <noreply@anthropic.com>, matching the earlier commits in the repo. Tell me if you want a different address.
+Phase 12: documentation and screenshots are next; I stopped here as requested.
+
+can you tell me what will be done in phase 12
+
+Phase 12 is the documentation and deliverables phase: everything the assessment checks outside the code itself.
+
+README. A project explanation, backend and frontend setup steps, env vars, admin seed instructions, and an API summary. The frontend sections are already partly written; the backend setup and API summary are the main gaps.
+Screenshots in docs/screenshots/: register and login, the dashboard, search, the booking modal, My Bookings, and the admin UI. I can capture them with Chromium as I did for the polish pass. Without a reachable database they would come from the mocked API, so they would show sample data. Real screenshots would need you to run the app locally against your Neon database.
+Test report. Backend Jest output with coverage and frontend Vitest output. I can run the frontend suite here. The backend suite needs the Neon test database, which this sandbox can't reach, so you would need to run it locally and share the output.
+"My AI Usage" section. The tools used, how they were used, and a reflection. The reflection should be in your own words. I can draft the factual part, such as sessions and tools, but the personal reflection is better written by you.
+prompts/ folder. Every AI session saved unedited, with only credentials, personal info and local paths redacted. Only you can export the full session transcripts. This chat's prompts would need your PAT and connection strings redacted first.
+Commit history check. Confirm git log --oneline shows RED, GREEN and REFACTOR, and that every AI-assisted commit has its trailer. This is easy for me to verify.
+Final commits. docs: add README with setup, screenshots, test report, and AI usage, then chore: final cleanup.
+
+Phase 13 follows, covering submission via a public repo or a git bundle, plus an optional deploy as a bonus.
+
+Do you want me to start with the README and the commit history check?
+
+can you write a dockerfile for both frontend and back-end, that docker compose overall. using tdd approach, i will do documentation
+
+Planning a test-first approach for the Docker setup.
+
+I'll inspect how the backend and frontend build and run, and whether Docker is available here.
+
+Backend image is pushed. Now the frontend image, which serves the built app with nginx and proxies /api to the backend (the backend sends no CORS headers). Tests first.
+
+I've added Dockerfiles for the backend and frontend, plus a docker-compose.yml, in 7 commits pushed to main. I could not build or run any of it, because Docker isn't installed in this sandbox, so please test it on your machine.
+
+What I added
+
+backend/Dockerfile:
+A two-stage build on node:22-alpine.
+It runs prisma generate, then npm run build.
+The final image has production dependencies only, runs as the non-root node user on port 3000, and has a health check on /api/health.
+No .env or secrets are baked in.
+frontend/Dockerfile and nginx.conf:
+Vite builds the app with VITE_API_URL=/api, and nginx serves it.
+nginx proxies /api/ to backend:3000, falls back to index.html for routes like /my-bookings, and caches /assets/ while always revalidating index.html.
+docker-compose.yml: docker compose up --build serves the app at http://localhost:8080. You can change the port with FRONTEND_PORT. Only the frontend publishes a port, and the frontend starts after the backend reports healthy. Both services read settings from backend/.env.
+Opt-in tools: docker compose run --rm migrate runs prisma migrate deploy, and docker compose run --rm seed-admin seeds the admin user. The seed needs ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env; they aren't in .env.example, so add them there if you want that documented.
+.dockerignore for both keeps .env*, node_modules and dist out of the images.
+
+No local Postgres container. The backend uses the Neon database adapter, which only works against Neon, so Compose uses your Neon DATABASE_URL and DIRECT_URL.
+
+TDD approach. Docker files can't be unit-tested with Jest or Vitest, so I wrote static tests in infra/*.test.mjs (25 tests) that check the Dockerfiles, nginx config and compose file. Each one went RED, then GREEN. Run them with node --test "infra/*.test.mjs"; the quotes matter on Node 22. Frontend tests, build and lint still pass (321 tests). I couldn't run the backend Jest suite here because the sandbox can't reach the database. No backend source changed.
+
+Two corrections.
+
+My first RED commit (test(docker): add backend image tests) failed for the wrong reason, because I passed a directory to node --test. I re-verified it with the correct command (7 of 7 failing for missing files) and kept the history as it is.
+Self-review caught that I'd put nginx.conf in the frontend .dockerignore, which would have broken COPY nginx.conf. A test for that now exists, and it is fixed.
+
+Not verified
+
+docker compose up --build end to end. Please try it, and tell me the error if a stage fails.
+prisma generate inside the image. Here it was blocked from downloading Prisma's engine binaries, and so I also couldn't run the TypeScript build. Docker with normal internet access should allow it.
+The migrate and seed-admin tool services.
+The compiled test files also end up in the backend dist/, which is harmless but adds size. Changing that would mean editing tsconfig, so I left it.
+The frontend nginx container runs as root, which is nginx's default.
