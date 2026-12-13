@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 
 import CancelBookingDialog from "./cancel-booking-dialog";
 import { cancelBooking } from "../../services/booking.service";
+import {
+  axiosErrorWithResponse,
+  axiosNetworkError,
+} from "../../test/axios-error";
 import { makeBooking } from "../../test/booking-factory";
 
 vi.mock("../../services/booking.service", () => ({ cancelBooking: vi.fn() }));
@@ -98,6 +102,59 @@ describe("CancelBookingDialog", () => {
       await act(async () => resolve(makeBooking({ status: "CANCELLED" })));
 
       expect(onClose).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("when cancelling fails", () => {
+    async function failWith(error: unknown) {
+      vi.mocked(cancelBooking).mockRejectedValue(error);
+      const view = renderDialog();
+      await view.user.click(confirm());
+      await screen.findByRole("alert");
+      return view;
+    }
+
+    it("shows the backend message, stays open and refreshes the list", async () => {
+      const { onClose, onRefresh } = await failWith(
+        axiosErrorWithResponse(400, {
+          error: {
+            code: "BOOKING_ALREADY_CANCELLED",
+            message: "Booking is already cancelled",
+          },
+        }),
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Booking is already cancelled",
+      );
+      expect(onRefresh).toHaveBeenCalledOnce();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      "BOOKING_ALREADY_CANCELLED",
+      "EVENT_ALREADY_STARTED",
+      "BOOKING_NOT_FOUND",
+      "FORBIDDEN",
+    ])("offers no retry after %s", async (code) => {
+      await failWith(axiosErrorWithResponse(400, { error: { code, message: "No" } }));
+
+      expect(
+        screen.queryByRole("button", { name: "Yes, cancel booking" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+    });
+
+    it("lets the user try again after a network failure", async () => {
+      await failWith(axiosNetworkError());
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /unable to reach the server/i,
+      );
+      expect(confirm()).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Keep booking" }),
+      ).toBeEnabled();
     });
   });
 });
