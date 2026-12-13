@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 
 import Modal from "../ui/modal";
+import { useToast } from "../../context/use-toast";
 import { useApiAction } from "../../hooks/use-api-action";
 import { formatCategory } from "../../lib/format";
 import {
@@ -94,6 +95,7 @@ export default function EventFormDialog({
   const [errors, setErrors] = useState<FieldErrors>({});
   // Backend messages that do not belong to a single field.
   const [formError, setFormError] = useState("");
+  const { notify } = useToast();
   const { run, isRunning } = useApiAction(
     (input: EventInput) =>
       event ? updateEvent(event.id, input) : createEvent(input),
@@ -155,6 +157,7 @@ export default function EventFormDialog({
     const outcome = await run(input);
 
     if (outcome.ok) {
+      notify("Event created.");
       onClose();
       onRefresh();
     } else if (outcome.code === "DUPLICATE_EVENT_CODE") {
