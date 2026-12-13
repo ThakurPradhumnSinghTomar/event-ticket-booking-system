@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { ToastProvider } from "../../context/toast-context";
+
 import EventFormDialog from "./event-form-dialog";
 import {
   createEvent,
@@ -340,5 +342,28 @@ describe("EventFormDialog", () => {
       expect(onRefresh).toHaveBeenCalledOnce();
       expect(onClose).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("EventFormDialog toast", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("announces that the event was created", async () => {
+    vi.mocked(createEvent).mockResolvedValue(makeEvent());
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <EventFormDialog onClose={vi.fn()} onRefresh={vi.fn()} />
+      </ToastProvider>,
+    );
+    await fillValidForm(user);
+
+    await user.click(submit());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Event created.",
+    );
   });
 });
