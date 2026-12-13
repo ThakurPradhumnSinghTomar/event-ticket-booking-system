@@ -1,18 +1,23 @@
 import { useId } from "react";
 import { CalendarDays, MapPin } from "lucide-react";
 
+import { hasStarted } from "../../lib/event-availability";
 import { formatEventDate, formatPrice } from "../../lib/format";
 import type { BookingWithEvent } from "../../services/booking.service";
 
 interface BookingCardProps {
   booking: BookingWithEvent;
+  /** Called when the user chooses to cancel this booking. */
+  onCancel: (booking: BookingWithEvent) => void;
 }
 
-export default function BookingCard({ booking }: BookingCardProps) {
+export default function BookingCard({ booking, onCancel }: BookingCardProps) {
   const titleId = useId();
   const { event } = booking;
   const isEventCancelled = event.status === "CANCELLED";
   const isBookingCancelled = booking.status === "CANCELLED";
+  // The backend refuses both cases; hiding the button avoids a doomed click.
+  const canCancel = !isBookingCancelled && !hasStarted(event.startsAt);
 
   return (
     <article
@@ -62,6 +67,17 @@ export default function BookingCard({ booking }: BookingCardProps) {
           {formatPrice(booking.totalPrice)}
         </p>
       </div>
+
+      {canCancel && (
+        <button
+          type="button"
+          aria-label={`Cancel booking for ${event.name}`}
+          onClick={() => onCancel(booking)}
+          className="mt-5 w-full rounded-lg border border-danger px-4 py-3 text-sm font-semibold text-danger hover:bg-surface-hover"
+        >
+          Cancel
+        </button>
+      )}
     </article>
   );
 }
