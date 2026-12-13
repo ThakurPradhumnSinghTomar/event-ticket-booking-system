@@ -77,6 +77,18 @@ describe("MyBookingsPage", () => {
     ).toHaveAttribute("href", "/");
   });
 
+  it("shows an icon in the empty bookings state", async () => {
+    vi.mocked(listMyBookings).mockResolvedValue([]);
+
+    const { container } = renderPage();
+
+    await screen.findByText("You have no bookings yet.");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
   it("shows the error and lets the user retry", async () => {
     vi.mocked(listMyBookings)
       .mockRejectedValueOnce(
