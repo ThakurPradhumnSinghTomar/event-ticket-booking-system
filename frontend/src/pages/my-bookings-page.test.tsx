@@ -40,6 +40,14 @@ describe("MyBookingsPage", () => {
     );
   });
 
+  it("shows placeholder cards while loading", () => {
+    vi.mocked(listMyBookings).mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
+  });
+
   it("lists the bookings in the order given", async () => {
     vi.mocked(listMyBookings).mockResolvedValue([
       makeBooking({ id: "b2", event: makeEvent({ id: "e2", name: "Newer" }) }),
