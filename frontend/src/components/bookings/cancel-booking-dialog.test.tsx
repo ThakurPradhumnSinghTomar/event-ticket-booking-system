@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { ToastProvider } from "../../context/toast-context";
+
 import CancelBookingDialog from "./cancel-booking-dialog";
 import { cancelBooking } from "../../services/booking.service";
 import {
@@ -156,5 +158,29 @@ describe("CancelBookingDialog", () => {
         screen.getByRole("button", { name: "Keep booking" }),
       ).toBeEnabled();
     });
+  });
+});
+
+describe("CancelBookingDialog toast", () => {
+  it("announces that the booking was cancelled", async () => {
+    vi.resetAllMocks();
+    vi.mocked(cancelBooking).mockResolvedValue(
+      makeBooking({ status: "CANCELLED" }),
+    );
+    render(
+      <ToastProvider>
+        <CancelBookingDialog
+          booking={makeBooking({ id: "b1" })}
+          onClose={vi.fn()}
+          onRefresh={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    await userEvent.setup().click(confirm());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Booking cancelled.",
+    );
   });
 });
