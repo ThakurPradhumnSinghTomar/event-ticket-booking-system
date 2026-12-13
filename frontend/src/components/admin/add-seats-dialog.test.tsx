@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import AddSeatsDialog from "./add-seats-dialog";
 import { addSeats } from "../../services/event.service";
+import { axiosErrorWithResponse } from "../../test/axios-error";
 import { makeEvent } from "../../test/event-factory";
 
 vi.mock("../../services/event.service", async (importOriginal) => ({
@@ -69,4 +70,72 @@ describe("AddSeatsDialog", () => {
       expect(addSeats).not.toHaveBeenCalled();
     },
   );
+
+  describe("submitting", () => {
+    it("adds the seats, closes and refreshes", async () => {
+      vi.mocked(addSeats).mockResolvedValue(makeEvent());
+      const { user, onClose, onRefresh } = renderDialog();
+
+      await user.type(seats(), "25");
+      await user.click(submit());
+
+      expect(addSeats).toHaveBeenCalledExactlyOnceWith("event-1", 25);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("adds once and cannot be closed while the request runs", async () => {
+      let resolve!: (event: ReturnType<typeof makeEvent>) => void;
+      vi.mocked(addSeats).mockReturnValue(
+        new Promise((done) => (resolve = done)),
+      );
+      const { user, onClose } = renderDialog();
+      await user.type(seats(), "25");
+
+      await user.dblClick(submit());
+
+      expect(addSeats).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button", { name: "Adding..." })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(onClose).not.toHaveBeenCalled();
+
+      await act(async () => resolve(makeEvent()));
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("shows the backend message and stays open when it fails", async () => {
+      vi.mocked(addSeats).mockRejectedValue(
+        axiosErrorWithResponse(403, {
+          error: { code: "FORBIDDEN", message: "Admin access required" },
+        }),
+      );
+      const { user, onClose, onRefresh } = renderDialog();
+      await user.type(seats(), "25");
+
+      await user.click(submit());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Admin access required",
+      );
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onRefresh).not.toHaveBeenCalled();
+      expect(submit()).toBeEnabled();
+    });
+
+    it("refreshes when the event no longer exists", async () => {
+      vi.mocked(addSeats).mockRejectedValue(
+        axiosErrorWithResponse(404, {
+          error: { code: "EVENT_NOT_FOUND", message: "Event not found" },
+        }),
+      );
+      const { user, onRefresh } = renderDialog();
+      await user.type(seats(), "25");
+
+      await user.click(submit());
+      await screen.findByRole("alert");
+
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
+  });
 });
