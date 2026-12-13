@@ -72,4 +72,70 @@ describe("EventFormDialog", () => {
       expect(onRefresh).toHaveBeenCalledOnce();
     });
   });
+
+  describe("validation", () => {
+    it("explains every missing field and sends nothing", async () => {
+      const { user } = renderDialog();
+
+      await user.click(submit());
+
+      expect(createEvent).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter an event code.")).toBeInTheDocument();
+      expect(screen.getByText("Enter an event name.")).toBeInTheDocument();
+      expect(screen.getByText("Enter a venue.")).toBeInTheDocument();
+      expect(screen.getByText("Choose a date and time.")).toBeInTheDocument();
+      expect(screen.getByText("Enter a price of 0 or more.")).toBeInTheDocument();
+      expect(
+        screen.getByText("Enter a whole number of seats, 0 or more."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Event code")).toBeInvalid();
+    });
+
+    it("treats blank spaces as missing", async () => {
+      const { user } = renderDialog();
+      await user.type(screen.getByLabelText("Event code"), "   ");
+
+      await user.click(submit());
+
+      expect(screen.getByText("Enter an event code.")).toBeInTheDocument();
+    });
+
+    it.each(["-1", "abc"])("rejects the price %j", async (price) => {
+      const { user } = renderDialog();
+      await fillValidForm(user);
+      const field = screen.getByLabelText("Ticket price (₹)");
+      await user.clear(field);
+      fireEvent.change(field, { target: { value: price } });
+
+      await user.click(submit());
+
+      expect(createEvent).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter a price of 0 or more.")).toBeInTheDocument();
+    });
+
+    it.each(["-5", "2.5"])("rejects the seat count %j", async (seats) => {
+      const { user } = renderDialog();
+      await fillValidForm(user);
+      fireEvent.change(screen.getByLabelText("Seats available"), {
+        target: { value: seats },
+      });
+
+      await user.click(submit());
+
+      expect(createEvent).not.toHaveBeenCalled();
+      expect(
+        screen.getByText("Enter a whole number of seats, 0 or more."),
+      ).toBeInTheDocument();
+    });
+
+    it("clears a field's message once it is corrected", async () => {
+      const { user } = renderDialog();
+      await user.click(submit());
+      expect(screen.getByText("Enter a venue.")).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText("Venue"), "Blue Hall");
+
+      expect(screen.queryByText("Enter a venue.")).not.toBeInTheDocument();
+    });
+  });
 });
