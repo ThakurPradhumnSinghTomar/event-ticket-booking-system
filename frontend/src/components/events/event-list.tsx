@@ -1,4 +1,7 @@
+import { CalendarX } from "lucide-react";
+
 import CardSkeletonGrid from "../ui/card-skeleton-grid";
+import EmptyState from "../ui/empty-state";
 import EventCard, { type AdminEventActions } from "./event-card";
 import type { EventSummary } from "../../services/event.service";
 
@@ -11,8 +14,6 @@ interface EventListProps {
   onBook: (event: EventSummary) => void;
   admin?: AdminEventActions;
 }
-
-const messageClass = "py-16 text-center text-foreground-secondary";
 
 export default function EventList({
   events,
@@ -45,11 +46,7 @@ export default function EventList({
   }
 
   if (events.length === 0) {
-    return (
-      <p role="status" className={messageClass}>
-        {emptyMessage}
-      </p>
-    );
+    return <EmptyState icon={CalendarX} message={emptyMessage} />;
   }
 
   return (
