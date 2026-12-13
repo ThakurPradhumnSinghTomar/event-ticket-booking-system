@@ -7,7 +7,11 @@ import { listEvents } from "../services/event.service";
 import { makeEvent } from "../test/event-factory";
 
 const { auth } = vi.hoisted(() => ({
-  auth: { isAuthenticated: true, isLoading: false },
+  auth: {
+    isAuthenticated: true,
+    isLoading: false,
+    user: null as { role: "USER" | "ADMIN" } | null,
+  },
 }));
 
 vi.mock("../context/use-auth", () => ({ useAuth: () => auth }));
@@ -30,6 +34,7 @@ describe("ExplorePage", () => {
     vi.resetAllMocks();
     auth.isAuthenticated = true;
     auth.isLoading = false;
+    auth.user = { role: "USER" };
   });
 
   it("shows upcoming events to a signed-in user", async () => {
@@ -73,5 +78,33 @@ describe("ExplorePage", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/checking/i);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(listEvents).not.toHaveBeenCalled();
+  });
+
+  it("gives an admin the tools to manage events", async () => {
+    auth.user = { role: "ADMIN" };
+    vi.mocked(listEvents).mockResolvedValue([makeEvent()]);
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: "Create event" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Rock Music Festival" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the admin tools away from a regular user", async () => {
+    vi.mocked(listEvents).mockResolvedValue([makeEvent()]);
+
+    renderPage();
+
+    await screen.findByRole("article", { name: "Rock Music Festival" });
+    expect(
+      screen.queryByRole("button", { name: "Create event" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit Rock Music Festival" }),
+    ).not.toBeInTheDocument();
   });
 });
