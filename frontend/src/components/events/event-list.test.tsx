@@ -19,6 +19,12 @@ describe("EventList", () => {
     render(<EventList {...props} isLoading />);
 
     expect(screen.getByRole("status")).toHaveTextContent(/loading events/i);
+  });
+
+  it("shows placeholder cards while loading", () => {
+    render(<EventList {...props} isLoading />);
+
+    expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
     expect(screen.queryByText(props.emptyMessage)).not.toBeInTheDocument();
   });
 
