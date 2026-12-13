@@ -16,13 +16,7 @@ interface EventFormDialogProps {
   onRefresh: () => void;
 }
 
-type FieldName =
-  | "code"
-  | "name"
-  | "venue"
-  | "startsAt"
-  | "price"
-  | "seats";
+type FieldName = "code" | "name" | "venue" | "startsAt" | "price" | "seats";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 const fieldClass =
@@ -78,7 +72,12 @@ export default function EventFormDialog({
   const [price, setPrice] = useState("");
   const [seats, setSeats] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const { run } = useApiAction(createEvent, "Unable to save this event.");
+  // Backend messages that do not belong to a single field.
+  const [formError, setFormError] = useState("");
+  const { run, isRunning } = useApiAction(
+    createEvent,
+    "Unable to save this event.",
+  );
 
   /** Updates a field and drops its message, so it never outlives the fix. */
   function edit(field: FieldName, setValue: (value: string) => void) {
@@ -98,7 +97,11 @@ export default function EventFormDialog({
     if (Number.isNaN(new Date(startsAt).getTime())) {
       found.startsAt = "Choose a date and time.";
     }
-    if (price.trim() === "" || !Number.isFinite(priceNumber) || priceNumber < 0) {
+    if (
+      price.trim() === "" ||
+      !Number.isFinite(priceNumber) ||
+      priceNumber < 0
+    ) {
       found.price = "Enter a price of 0 or more.";
     }
     if (!isWholeNumber(seats) || Number(seats) < 0) {
@@ -112,6 +115,7 @@ export default function EventFormDialog({
     const found = validate();
 
     setErrors(found);
+    setFormError("");
 
     if (Object.values(found).some(Boolean)) {
       return;
@@ -132,11 +136,15 @@ export default function EventFormDialog({
     if (outcome.ok) {
       onClose();
       onRefresh();
+    } else if (outcome.code === "DUPLICATE_EVENT_CODE") {
+      setErrors({ code: outcome.message });
+    } else if (outcome.message) {
+      setFormError(outcome.message);
     }
   }
 
   return (
-    <Modal title="Create event" onClose={onClose}>
+    <Modal title="Create event" onClose={onClose} canClose={!isRunning}>
       <form
         noValidate
         className="mt-4 space-y-4"
@@ -145,106 +153,119 @@ export default function EventFormDialog({
           void submit();
         }}
       >
-        <Field label="Event code" error={errors.code}>
-          {(props) => (
-            <input
-              {...props}
-              autoFocus
-              value={code}
-              onChange={(e) => edit("code", setCode)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field label="Event name" error={errors.name}>
-          {(props) => (
-            <input
-              {...props}
-              value={name}
-              onChange={(e) => edit("name", setName)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field label="Venue" error={errors.venue}>
-          {(props) => (
-            <input
-              {...props}
-              value={venue}
-              onChange={(e) => edit("venue", setVenue)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field label="Category">
-          {(props) => (
-            <select
-              {...props}
-              value={category}
-              onChange={(e) => setCategory(e.target.value as EventCategory)}
-              className={fieldClass}
-            >
-              {EVENT_CATEGORIES.map((option) => (
-                <option key={option} value={option}>
-                  {formatCategory(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Date and time" error={errors.startsAt}>
-          {(props) => (
-            <input
-              {...props}
-              type="datetime-local"
-              value={startsAt}
-              onChange={(e) => edit("startsAt", setStartsAt)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field label="Ticket price (₹)" error={errors.price}>
-          {(props) => (
-            <input
-              {...props}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              value={price}
-              onChange={(e) => edit("price", setPrice)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field label="Seats available" error={errors.seats}>
-          {(props) => (
-            <input
-              {...props}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              value={seats}
-              onChange={(e) => edit("seats", setSeats)(e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
+        <fieldset disabled={isRunning} className="space-y-4">
+          <Field label="Event code" error={errors.code}>
+            {(props) => (
+              <input
+                {...props}
+                autoFocus
+                value={code}
+                onChange={(e) => edit("code", setCode)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Event name" error={errors.name}>
+            {(props) => (
+              <input
+                {...props}
+                value={name}
+                onChange={(e) => edit("name", setName)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Venue" error={errors.venue}>
+            {(props) => (
+              <input
+                {...props}
+                value={venue}
+                onChange={(e) => edit("venue", setVenue)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Category">
+            {(props) => (
+              <select
+                {...props}
+                value={category}
+                onChange={(e) => setCategory(e.target.value as EventCategory)}
+                className={fieldClass}
+              >
+                {EVENT_CATEGORIES.map((option) => (
+                  <option key={option} value={option}>
+                    {formatCategory(option)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Date and time" error={errors.startsAt}>
+            {(props) => (
+              <input
+                {...props}
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => edit("startsAt", setStartsAt)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Ticket price (₹)" error={errors.price}>
+            {(props) => (
+              <input
+                {...props}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={price}
+                onChange={(e) => edit("price", setPrice)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Seats available" error={errors.seats}>
+            {(props) => (
+              <input
+                {...props}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                value={seats}
+                onChange={(e) => edit("seats", setSeats)(e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+        </fieldset>
+
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-danger px-3 py-2 text-sm text-danger"
+          >
+            {formError}
+          </p>
+        )}
 
         <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
           <button
             type="button"
+            disabled={isRunning}
             onClick={onClose}
-            className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover"
+            className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Close
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+            disabled={isRunning}
+            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
           >
-            Create event
+            {isRunning ? "Creating..." : "Create event"}
           </button>
         </div>
       </form>
