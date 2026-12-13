@@ -8,6 +8,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useExitGhost } from "../../hooks/use-exit-ghost";
+
 interface ModalProps {
   title: string;
   onClose: () => void;
@@ -32,6 +34,7 @@ export default function Modal({
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   // Read during the first render: a child's autoFocus runs before effects,
   // so by then the focused element would already be inside the dialog.
   const [previous] = useState(() => document.activeElement);
@@ -55,6 +58,12 @@ export default function Modal({
       }
     };
   }, [previous]);
+
+  // The parent unmounts the modal at once, so a fading copy plays the exit.
+  useExitGhost(backdropRef, {
+    className: "anim-fade-out",
+    part: { selector: '[role="dialog"]', className: "anim-pop-out" },
+  });
 
   useEffect(() => {
     function closeOnEscape(event: globalThis.KeyboardEvent) {
@@ -92,7 +101,10 @@ export default function Modal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
+    <div
+      ref={backdropRef}
+      className="anim-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+    >
       <div
         ref={dialogRef}
         role="dialog"
@@ -100,7 +112,7 @@ export default function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={keepFocusInside}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface-elevated p-6 shadow-xl focus:outline-none"
+        className="anim-pop-in max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface-elevated p-6 shadow-xl focus:outline-none"
       >
         <h2 id={titleId} className="text-xl font-semibold">
           {title}
