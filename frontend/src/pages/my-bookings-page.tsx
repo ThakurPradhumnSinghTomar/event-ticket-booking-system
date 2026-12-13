@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import CardSkeletonGrid from "../components/ui/card-skeleton-grid";
 import BookingCard from "../components/bookings/booking-card";
 import CancelBookingDialog from "../components/bookings/cancel-booking-dialog";
 import { useMyBookings } from "../hooks/use-my-bookings";
 import type { BookingWithEvent } from "../services/booking.service";
-
-const messageClass = "py-16 text-center text-foreground-secondary";
 
 function BookingsContent() {
   const { bookings, isLoading, error, retry, refresh } = useMyBookings();
@@ -15,11 +14,7 @@ function BookingsContent() {
   );
 
   if (isLoading) {
-    return (
-      <p role="status" className={messageClass}>
-        Loading your bookings...
-      </p>
-    );
+    return <CardSkeletonGrid label="Loading your bookings..." />;
   }
 
   if (error) {
