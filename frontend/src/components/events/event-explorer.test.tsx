@@ -14,6 +14,7 @@ import {
   createEvent,
   listEvents,
   searchEvents,
+  updateEvent,
 } from "../../services/event.service";
 import { bookEvent } from "../../services/booking.service";
 import { axiosErrorWithResponse } from "../../test/axios-error";
@@ -240,6 +241,46 @@ describe("EventExplorer", () => {
 
       expect(
         await screen.findByRole("article", { name: "Jazz Night" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("gives a regular user no admin actions on the cards", async () => {
+      await renderLoaded();
+
+      expect(
+        screen.queryByRole("button", { name: "Edit Rock Music Festival" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("edits an event from its card and shows the change", async () => {
+      const user = renderAsAdmin();
+      await screen.findByRole("article");
+      vi.mocked(updateEvent).mockResolvedValue(makeEvent());
+      vi.mocked(listEvents).mockResolvedValueOnce([
+        makeEvent({ name: "Rock Fest Reloaded" }),
+      ]);
+
+      await user.click(
+        screen.getByRole("button", { name: "Edit Rock Music Festival" }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Edit event" });
+      expect(within(dialog).getByLabelText("Event name")).toHaveValue(
+        "Rock Music Festival",
+      );
+      const name = within(dialog).getByLabelText("Event name");
+      await user.clear(name);
+      await user.type(name, "Rock Fest Reloaded");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Save changes" }),
+      );
+
+      expect(updateEvent).toHaveBeenCalledWith(
+        "event-1",
+        expect.objectContaining({ name: "Rock Fest Reloaded" }),
+      );
+      expect(
+        await screen.findByRole("article", { name: "Rock Fest Reloaded" }),
       ).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
