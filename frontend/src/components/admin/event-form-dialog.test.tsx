@@ -366,4 +366,24 @@ describe("EventFormDialog toast", () => {
       "Event created.",
     );
   });
+
+  it("announces that the event was updated", async () => {
+    vi.mocked(updateEvent).mockResolvedValue(makeEvent());
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <EventFormDialog
+          event={makeEvent()}
+          onClose={vi.fn()}
+          onRefresh={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Event updated.",
+    );
+  });
 });
