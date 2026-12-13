@@ -1,12 +1,18 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import BookingCard from "../components/bookings/booking-card";
+import CancelBookingDialog from "../components/bookings/cancel-booking-dialog";
 import { useMyBookings } from "../hooks/use-my-bookings";
+import type { BookingWithEvent } from "../services/booking.service";
 
 const messageClass = "py-16 text-center text-foreground-secondary";
 
 function BookingsContent() {
-  const { bookings, isLoading, error, retry } = useMyBookings();
+  const { bookings, isLoading, error, retry, refresh } = useMyBookings();
+  const [cancelTarget, setCancelTarget] = useState<BookingWithEvent | null>(
+    null,
+  );
 
   if (isLoading) {
     return (
@@ -48,13 +54,22 @@ function BookingsContent() {
   }
 
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {bookings.map((booking) => (
-        <li key={booking.id}>
-          <BookingCard booking={booking} onCancel={() => undefined} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {bookings.map((booking) => (
+          <li key={booking.id}>
+            <BookingCard booking={booking} onCancel={setCancelTarget} />
+          </li>
+        ))}
+      </ul>
+      {cancelTarget && (
+        <CancelBookingDialog
+          booking={cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          onRefresh={refresh}
+        />
+      )}
+    </>
   );
 }
 
