@@ -1,5 +1,6 @@
 
 @import "tailwindcss";
+@import "./motion.css";
 
 /* ========================================
    DESIGN TOKENS — DARK THEME (DEFAULT)
