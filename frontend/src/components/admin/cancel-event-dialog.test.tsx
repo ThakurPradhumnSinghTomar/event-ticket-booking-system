@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { ToastProvider } from "../../context/toast-context";
+
 import CancelEventDialog from "./cancel-event-dialog";
 import { cancelEvent } from "../../services/event.service";
 import { makeEvent } from "../../test/event-factory";
@@ -65,5 +67,29 @@ describe("CancelEventDialog", () => {
     expect(cancelEvent).toHaveBeenCalledExactlyOnceWith("e1");
     expect(onClose).toHaveBeenCalledOnce();
     expect(onRefresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("CancelEventDialog toast", () => {
+  it("announces that the event was cancelled", async () => {
+    vi.resetAllMocks();
+    vi.mocked(cancelEvent).mockResolvedValue(
+      makeEvent({ status: "CANCELLED" }),
+    );
+    render(
+      <ToastProvider>
+        <CancelEventDialog
+          event={makeEvent({ id: "e1" })}
+          onClose={vi.fn()}
+          onRefresh={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    await userEvent.setup().click(confirm());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Event cancelled.",
+    );
   });
 });
