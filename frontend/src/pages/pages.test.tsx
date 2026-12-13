@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import ExplorePage from "./explore-page";
@@ -8,6 +8,11 @@ import RegisterPage from "./register-page";
 import AdminPage from "./admin-page";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../context/auth-context";
+
+vi.mock("../services/booking.service", () => ({
+  listMyBookings: vi.fn(() => new Promise(() => {})),
+  cancelBooking: vi.fn(),
+}));
 
 describe("Application pages", () => {
   it("renders the Explore page", () => {
@@ -24,7 +29,11 @@ describe("Application pages", () => {
   });
 
   it("renders the My Bookings page", () => {
-    render(<MyBookingsPage />);
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>,
+    );
     expect(
       screen.getByRole("heading", { name: /my bookings/i }),
     ).toBeInTheDocument();
