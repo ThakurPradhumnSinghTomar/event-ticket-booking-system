@@ -4,7 +4,7 @@ import EventExplorer from "../components/events/event-explorer";
 import { useAuth } from "../context/use-auth";
 
 function ExploreContent() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -31,7 +31,7 @@ function ExploreContent() {
     );
   }
 
-  return <EventExplorer />;
+  return <EventExplorer isAdmin={user?.role === "ADMIN"} />;
 }
 
 export default function ExplorePage() {
