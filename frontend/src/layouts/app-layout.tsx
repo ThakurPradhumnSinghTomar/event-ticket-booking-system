@@ -5,7 +5,9 @@ import { useAuth } from "../context/use-auth";
 
 export default function AppLayout() {
   const { theme, toggleTheme } = useTheme();
-  const { isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  // Navigation only; the backend enforces who may manage events.
+  const isAdmin = user?.role === "ADMIN";
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -42,6 +44,12 @@ export default function AppLayout() {
             <NavLink to="/my-bookings" className={navLinkClass}>
               My Bookings
             </NavLink>
+
+            {isAdmin && (
+              <NavLink to="/admin" className={navLinkClass}>
+                Admin
+              </NavLink>
+            )}
           </nav>
 
           <div className="flex items-center gap-3">
@@ -78,6 +86,12 @@ export default function AppLayout() {
           <NavLink to="/my-bookings" className={navLinkClass}>
             My Bookings
           </NavLink>
+
+          {isAdmin && (
+            <NavLink to="/admin" className={navLinkClass}>
+              Admin
+            </NavLink>
+          )}
         </nav>
       </header>
 
