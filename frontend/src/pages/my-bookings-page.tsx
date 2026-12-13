@@ -1,7 +1,68 @@
+import { Link } from "react-router-dom";
+
+import BookingCard from "../components/bookings/booking-card";
+import { useMyBookings } from "../hooks/use-my-bookings";
+
+const messageClass = "py-16 text-center text-foreground-secondary";
+
+function BookingsContent() {
+  const { bookings, isLoading, error, retry } = useMyBookings();
+
+  if (isLoading) {
+    return (
+      <p role="status" className={messageClass}>
+        Loading your bookings...
+      </p>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="py-16 text-center">
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={retry}
+          className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-hover"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (bookings.length === 0) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-foreground-secondary">You have no bookings yet.</p>
+        <Link
+          to="/"
+          className="mt-5 inline-block rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+        >
+          Explore events
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {bookings.map((booking) => (
+        <li key={booking.id}>
+          <BookingCard booking={booking} onCancel={() => undefined} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function MyBookingsPage() {
   return (
     <section>
-      <h1 className="text-3xl font-semibold">My Bookings</h1>
+      <h1 className="mb-6 text-3xl font-semibold">My Bookings</h1>
+      <BookingsContent />
     </section>
   );
 }
