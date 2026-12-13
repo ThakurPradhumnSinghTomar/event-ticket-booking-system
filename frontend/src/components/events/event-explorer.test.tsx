@@ -115,6 +115,7 @@ describe("EventExplorer", () => {
       const user = await renderBookable();
       const book = screen.getByRole("button", { name: "Book" });
       await user.click(book);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
 
       await user.keyboard("{Escape}");
 
