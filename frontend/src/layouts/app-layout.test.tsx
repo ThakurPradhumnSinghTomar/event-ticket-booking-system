@@ -112,4 +112,16 @@ describe("AppLayout", () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it("offers a skip link that leads to the main content", async () => {
+    renderLayout();
+
+    await userEvent.setup().tab();
+
+    const skipLink = screen.getByRole("link", { name: "Skip to main content" });
+
+    expect(skipLink).toHaveFocus();
+    expect(skipLink).toHaveAttribute("href", "#main-content");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
 });
