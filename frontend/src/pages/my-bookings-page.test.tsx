@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 import MyBookingsPage from "./my-bookings-page";
-import { listMyBookings } from "../services/booking.service";
+import { cancelBooking, listMyBookings } from "../services/booking.service";
 import { axiosErrorWithResponse } from "../test/axios-error";
 import { makeBooking } from "../test/booking-factory";
 import { makeEvent } from "../test/event-factory";
@@ -84,5 +84,80 @@ describe("MyBookingsPage", () => {
 
     expect(await screen.findByRole("article")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  describe("cancelling", () => {
+    const cancelButton = () =>
+      screen.getByRole("button", {
+        name: "Cancel booking for Rock Music Festival",
+      });
+
+    async function renderWithBooking() {
+      vi.mocked(listMyBookings).mockResolvedValueOnce([makeBooking({ id: "b1" })]);
+      renderPage();
+      await screen.findByRole("article");
+    }
+
+    it("asks first, and leaves the booking alone if the user backs out", async () => {
+      await renderWithBooking();
+      await userEvent.click(cancelButton());
+
+      expect(
+        screen.getByRole("dialog", { name: "Cancel this booking?" }),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Keep booking" }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(cancelBooking).not.toHaveBeenCalled();
+      expect(cancelButton()).toHaveFocus();
+    });
+
+    it("cancels the booking and shows the refreshed list", async () => {
+      await renderWithBooking();
+      vi.mocked(cancelBooking).mockResolvedValue(
+        makeBooking({ status: "CANCELLED" }),
+      );
+      vi.mocked(listMyBookings).mockResolvedValueOnce([
+        makeBooking({ id: "b1", status: "CANCELLED" }),
+      ]);
+      await userEvent.click(cancelButton());
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Yes, cancel booking" }),
+      );
+
+      expect(cancelBooking).toHaveBeenCalledExactlyOnceWith("b1");
+      expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /cancel booking for/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/loading your bookings/i)).not.toBeInTheDocument();
+    });
+
+    it("shows the failure and the up-to-date booking when it was already cancelled", async () => {
+      await renderWithBooking();
+      vi.mocked(cancelBooking).mockRejectedValue(
+        axiosErrorWithResponse(400, {
+          error: {
+            code: "BOOKING_ALREADY_CANCELLED",
+            message: "Booking is already cancelled",
+          },
+        }),
+      );
+      vi.mocked(listMyBookings).mockResolvedValueOnce([
+        makeBooking({ id: "b1", status: "CANCELLED" }),
+      ]);
+      await userEvent.click(cancelButton());
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Yes, cancel booking" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Booking is already cancelled",
+      );
+      expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    });
   });
 });
