@@ -157,7 +157,7 @@ export default function EventFormDialog({
     const outcome = await run(input);
 
     if (outcome.ok) {
-      notify("Event created.");
+      notify(event ? "Event updated." : "Event created.");
       onClose();
       onRefresh();
     } else if (outcome.code === "DUPLICATE_EVENT_CODE") {
