@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import Modal from "../ui/modal";
+import { useToast } from "../../context/use-toast";
 import { useApiAction } from "../../hooks/use-api-action";
 import { addSeats, type EventSummary } from "../../services/event.service";
 
@@ -21,6 +22,7 @@ export default function AddSeatsDialog({
   onRefresh,
 }: AddSeatsDialogProps) {
   const [value, setValue] = useState("");
+  const { notify } = useToast();
   const { run, isRunning, error } = useApiAction(
     addSeats,
     "Unable to add seats.",
@@ -33,6 +35,7 @@ export default function AddSeatsDialog({
     const outcome = await run(event.id, count);
 
     if (outcome.ok) {
+      notify("Seats added.");
       onClose();
       onRefresh();
     } else if (outcome.code === "EVENT_NOT_FOUND") {
