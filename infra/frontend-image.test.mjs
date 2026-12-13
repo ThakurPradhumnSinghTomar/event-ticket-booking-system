@@ -68,4 +68,11 @@ describe("frontend image", () => {
       assert.ok(ignored.includes(entry), `.dockerignore lists ${entry}`);
     }
   });
+
+  it("does not hide from the build any file the Dockerfile copies", () => {
+    const ignored = read("frontend/.dockerignore").split("\n");
+
+    assert.ok(!ignored.includes("nginx.conf"), "nginx.conf is needed by COPY");
+    assert.ok(!ignored.includes("package-lock.json"), "npm ci needs the lockfile");
+  });
 });
