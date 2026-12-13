@@ -82,4 +82,20 @@ describe("EventList", () => {
       "true",
     );
   });
+
+  it("fades the cards in one after another", () => {
+    const events = [1, 2, 3].map((id) => makeEvent({ id: String(id) }));
+    render(<EventList {...props} events={events} />);
+
+    const items = screen.getAllByRole("listitem");
+
+    for (const item of items) {
+      expect(item).toHaveClass("anim-fade-up");
+    }
+    expect(items.map((item) => item.style.animationDelay)).toEqual([
+      "0ms",
+      "50ms",
+      "100ms",
+    ]);
+  });
 });

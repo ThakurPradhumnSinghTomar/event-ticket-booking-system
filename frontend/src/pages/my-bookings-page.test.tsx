@@ -64,6 +64,26 @@ describe("MyBookingsPage", () => {
     ).toEqual(["Newer", "Older"]);
   });
 
+  it("fades the bookings in one after another", async () => {
+    vi.mocked(listMyBookings).mockResolvedValue([
+      makeBooking({ id: "b1", event: makeEvent({ id: "e1" }) }),
+      makeBooking({ id: "b2", event: makeEvent({ id: "e2" }) }),
+    ]);
+
+    renderPage();
+
+    await screen.findAllByRole("article");
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item).toHaveClass("anim-fade-up");
+    }
+    expect(items.map((item) => item.style.animationDelay)).toEqual([
+      "0ms",
+      "50ms",
+    ]);
+  });
+
   it("invites the user to explore events when there are no bookings", async () => {
     vi.mocked(listMyBookings).mockResolvedValue([]);
 
