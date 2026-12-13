@@ -62,12 +62,16 @@ export default function AddSeatsDialog({
           step={1}
           autoFocus
           disabled={isRunning}
+          aria-invalid={value !== "" && !isValid}
+          aria-describedby={
+            value !== "" && !isValid ? "seats-to-add-error" : undefined
+          }
           value={value}
           onChange={(changeEvent) => setValue(changeEvent.target.value)}
           className="mt-2 h-11 w-full rounded-lg border border-border bg-surface px-3"
         />
         {value !== "" && !isValid && (
-          <p className="mt-2 text-sm text-danger">
+          <p id="seats-to-add-error" className="mt-2 text-sm text-danger">
             Enter a whole number of 1 or more.
           </p>
         )}
