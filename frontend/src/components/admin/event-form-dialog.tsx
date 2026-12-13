@@ -6,11 +6,15 @@ import { formatCategory } from "../../lib/format";
 import {
   createEvent,
   EVENT_CATEGORIES,
+  updateEvent,
   type EventCategory,
   type EventInput,
+  type EventSummary,
 } from "../../services/event.service";
 
 interface EventFormDialogProps {
+  /** The event to edit. Omit it to create a new one. */
+  event?: EventSummary;
   onClose: () => void;
   /** Asks the page to reload events after the event was saved. */
   onRefresh: () => void;
@@ -56,26 +60,43 @@ function Field({ label, error, children }: FieldProps) {
   );
 }
 
+/** Formats an ISO instant as the local `YYYY-MM-DDTHH:mm` a datetime-local input takes. */
+function toDateTimeLocalValue(iso: string) {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
+}
+
 function isWholeNumber(value: string) {
   return value.trim() !== "" && Number.isInteger(Number(value));
 }
 
 export default function EventFormDialog({
+  event,
   onClose,
   onRefresh,
 }: EventFormDialogProps) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [venue, setVenue] = useState("");
-  const [category, setCategory] = useState<EventCategory>(EVENT_CATEGORIES[0]);
-  const [startsAt, setStartsAt] = useState("");
-  const [price, setPrice] = useState("");
-  const [seats, setSeats] = useState("");
+  const [code, setCode] = useState(event?.code ?? "");
+  const [name, setName] = useState(event?.name ?? "");
+  const [venue, setVenue] = useState(event?.venue ?? "");
+  const [category, setCategory] = useState<EventCategory>(
+    event?.category ?? EVENT_CATEGORIES[0],
+  );
+  const [startsAt, setStartsAt] = useState(
+    event ? toDateTimeLocalValue(event.startsAt) : "",
+  );
+  const [price, setPrice] = useState(event?.price ?? "");
+  const [seats, setSeats] = useState(event ? String(event.seatsAvailable) : "");
   const [errors, setErrors] = useState<FieldErrors>({});
   // Backend messages that do not belong to a single field.
   const [formError, setFormError] = useState("");
   const { run, isRunning } = useApiAction(
-    createEvent,
+    (input: EventInput) =>
+      event ? updateEvent(event.id, input) : createEvent(input),
     "Unable to save this event.",
   );
 
@@ -140,11 +161,20 @@ export default function EventFormDialog({
       setErrors({ code: outcome.message });
     } else if (outcome.message) {
       setFormError(outcome.message);
+
+      // The event may have been removed while the form was open.
+      if (outcome.code === "EVENT_NOT_FOUND") {
+        onRefresh();
+      }
     }
   }
 
   return (
-    <Modal title="Create event" onClose={onClose} canClose={!isRunning}>
+    <Modal
+      title={event ? "Edit event" : "Create event"}
+      onClose={onClose}
+      canClose={!isRunning}
+    >
       <form
         noValidate
         className="mt-4 space-y-4"
@@ -265,7 +295,13 @@ export default function EventFormDialog({
             disabled={isRunning}
             className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
           >
-            {isRunning ? "Creating..." : "Create event"}
+            {isRunning
+              ? event
+                ? "Saving..."
+                : "Creating..."
+              : event
+                ? "Save changes"
+                : "Create event"}
           </button>
         </div>
       </form>
