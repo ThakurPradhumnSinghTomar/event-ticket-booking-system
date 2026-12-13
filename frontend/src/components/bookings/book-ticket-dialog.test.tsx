@@ -321,4 +321,15 @@ describe("BookTicketDialog", () => {
       screen.getByRole("button", { name: "Decrease tickets" }),
     ).toBeDisabled();
   });
+
+  it("ties the ticket count message to its field", async () => {
+    const { user } = renderDialog();
+
+    await user.clear(tickets());
+
+    expect(tickets()).toBeInvalid();
+    expect(tickets()).toHaveAccessibleDescription(
+      "Enter a whole number from 1 to 10.",
+    );
+  });
 });
